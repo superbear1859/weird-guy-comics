@@ -111,7 +111,7 @@
     { id: 'panel10', panelNum: 10,   title: 'An Apple!!!',            duration: 3.6 },
     { id: 'panel11', panelNum: 11,   title: 'Appleasaurus!!!',        duration: 4.0 },
     { id: 'panel12', panelNum: 12,   title: 'A VR Headset!',          duration: 3.8 },
-    { id: 'panel13', panelNum: 13,   title: 'SpikeVR34Losaurus!',     duration: 3.9 },
+    { id: 'panel13', panelNum: 13,   title: 'SpikeVR34Lasaurus!',     duration: 3.9 },
     { id: 'panel14', panelNum: 14,   title: 'How Do You Know?',       duration: 3.5 },
     { id: 'panel15', panelNum: 15,   title: 'The End',                duration: 4.2 }
   ];
@@ -529,7 +529,7 @@
       }
 
       case 4: { // Panel 4: "A foldingchairtailosaurus!!!" + magic spell + "shoom!!!" "poof!!!" "oww!!!"
-        out += svgMultiText(300, 148, ['A foldingchairtailosaurus!!!', 'poop a 6767 41 a 2 poop', 'this is a magic spell!!!'], {
+        out += svgMultiText(300, 148, ['A foldingchairtailosaurus!!!', 'poopa676741a2poop', 'this is a magic spell!!!'], {
           size: 34, lineHeight: 46, fill: '#7C3AED', opacity: invLerp(0.08, 0.5, t)
         });
 
@@ -744,11 +744,11 @@
         break;
       }
 
-      case 13: { // Panel 13: "A spikeVR34Losaurus!!!" + SpikeVR34Losaurus lunges! "Nooo!!!"
+      case 13: { // Panel 13: "A spikeVR34Lasaurus!!!" + SpikeVR34Lasaurus lunges! "Nooo!!!"
         const lunge = easeOutCubic(invLerp(0.45, 1.45, t));
         if (t > 0.75 && t < 1.35) shakeX = Math.sin(t * 62) * 5;
 
-        out += svgText(300, 108, 'A spikeVR34Losaurus!!!', { size: 46, fill: '#4F46E5', opacity: invLerp(0.08, 0.48, t) });
+        out += svgText(300, 108, 'A spikeVR34Lasaurus!!!', { size: 46, fill: '#4F46E5', opacity: invLerp(0.08, 0.48, t) });
 
         out += weirdGuy({ x: lerp(220, 165, lunge), y: 525, scale: 1.05, rot: -82, eyes: 'squint', mouth: 'yell', t });
         out += spikeVRDino({ x: lerp(540, 415, lunge), y: 455, scale: 1.12, t });
