@@ -14,10 +14,15 @@ weird-guy-comics/
 ├── AGENTS.md              # Agent guide, comic authoring workflow & print spec
 ├── assets/
 │   ├── reader.css         # Shared warm paper / comic theme
-│   ├── nav.js             # Shared top/bottom volume nav, fullscreen & localStorage progress
+│   ├── nav.js             # Shared top/bottom volume nav, fullscreen + wake-lock & localStorage progress
+│   ├── comic-kit.js       # Shared SVG primitives, recurring characters/props, Web Audio SFX & player mounter
 │   └── print.js           # Zero-build browser print helpers (booklet, reading PDF & thumb-flipbook)
+├── scripts/
+│   ├── crop_sheets.py     # Crop hand-drawn sheet photos into high-res quadrants
+│   ├── new_volume.py      # Scaffold a new volume & register it in volumes.json + README.md
+│   └── qa_volume.py       # Playwright QA checks + 4×2 visual contact sheets
 └── volumes/
-    ├── _template/         # Starter template for new volumes
+    ├── _template/         # Starter template for new volumes (uses assets/comic-kit.js)
     ├── 01/index.html      # Volume #1: The Weird Guy
     ├── 02/index.html      # Volume #2: We Are in a Book!
     ├── 03/index.html      # Volume #3: It's a Bird, No, It's a Plane, No, It's the Weird Guy!
@@ -32,32 +37,24 @@ weird-guy-comics/
     └── 12/index.html      # Volume #12: Let's Blast to the Past!!!
 ```
 
-## Adding a New Volume (e.g., Volume #5)
+## Adding a New Volume (Fast-Track)
 
-1. **Create the volume folder** by copying the starter template:
+1. **Scaffold the volume and register it in `volumes.json` & `README.md`**:
    ```bash
-   cp -r volumes/_template volumes/05
+   python3 scripts/new_volume.py \
+     --id 13 \
+     --title "Your Volume Title" \
+     --edition "Blank Edition!!!" \
+     --description "Short summary shown on the library shelf." \
+     --paper blank
    ```
-2. **Edit `volumes/05/index.html`**:
-   - Update the title, badge number (`#5`), subtitle, and `data-volume-id="05"` on the `nav.js` script tag.
-   - Replace the `<script>` comic engine with your new volume's scenes/SFX (or paste your new volume's script inside the shell).
-3. **Register the volume in `volumes.json`** by appending an entry to `"volumes"`:
-   ```json
-   {
-     "id": "05",
-     "number": 5,
-     "title": "Your Volume Title",
-     "edition": "Edition Subtitle",
-     "description": "Short summary shown on the library shelf.",
-     "panels": 16,
-     "duration": "1:00",
-     "path": "volumes/05/",
-     "badgeColor": "#F472B6",
-     "coverAccent": "#7C3AED",
-     "coverTag": "Vol. 5"
-   }
+2. **Author the scenes in `volumes/13/index.html`**:
+   - Edit `SCENES`, `AUDIO_CUES`, and `renderScene(sceneIdx, localT)` using the shared helpers in `assets/comic-kit.js` (`weirdGuy`, `prankster`, `foldingChair`, `poopPile`, `poofCloud`, `rayGun`, `speechBubble`, `wrapPanel`, plus 30+ built-in Web Audio SFX).
+3. **Run automated Playwright QA & visual inspection**:
+   ```bash
+   python3 scripts/qa_volume.py 13 --out /tmp/qa_vol13
    ```
-4. **Commit & push to `main`** — GitHub Pages updates automatically, and the library shelf + Previous/Next volume navigation on all existing volumes will pick up Volume #5 automatically.
+4. **Commit & push to `main`** — GitHub Pages updates automatically, and the library shelf + Previous/Next volume navigation on all existing volumes pick up the new volume automatically.
 
 ## Local Preview
 

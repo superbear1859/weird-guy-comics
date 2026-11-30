@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>The Weird Guy #03: Title Here — Animated Comic by superbear1859</title>
+  <title>The Weird Guy #00: Title Here — Animated Comic by superbear1859</title>
   <link rel="stylesheet" href="../../assets/reader.css?v=2" />
 </head>
 <body>
@@ -14,10 +14,10 @@
     <div class="topbar">
       <div>
         <div class="title-row">
-          <span class="badge-num">#3</span>
+          <span class="badge-num" style="background: #FACC15;">#0</span>
           <h1>The Weird Guy: Title Here</h1>
         </div>
-        <div class="subtitle">Edition Name &bull; By superbear1859 &bull; Animated Comic with Cartoon SFX</div>
+        <div class="subtitle">Blank Edition! &bull; By superbear1859 &bull; Animated Comic with Cartoon SFX</div>
       </div>
       <div class="meta-row">
         <span id="sceneBadge" class="pill-badge">Cover &bull; 1 / 2</span>
@@ -31,7 +31,7 @@
         <div id="playOverlay">
           <button id="overlayPlayBtn">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
-            Watch Animated Comic #3 (with Sound!)
+            Watch Animated Comic #0 (with Sound!)
           </button>
           <span class="overlay-hint">Click anywhere or press Space</span>
         </div>
@@ -72,163 +72,82 @@
   </div>
 
   <!-- Update data-volume-id to match the "id" in volumes.json -->
-  <script src="../../assets/nav.js?v=3" data-volume-id="03"></script>
+  <script src="../../assets/nav.js?v=3" data-volume-id="00"></script>
+  <script src="../../assets/comic-kit.js?v=1"></script>
   <script>
     (function () {
       'use strict';
 
-      const VOLUME_ID = '03'; // Match "id" in volumes.json
+      const K = window.WeirdGuyKit;
+      const {
+        INK, PAPER, clamp, lerp, invLerp, easeOutCubic, easeInOutCubic, easeOutBack,
+        svgText, svgMultiText, speechBubble, handArrow, wrapPanel,
+        weirdGuy, prankster, foldingChair, poopPile, poofCloud, rayGun, explosionBurst
+      } = K;
+
+      const VOLUME_ID = '00';
+      const PAPER_STYLE = 'blank'; // 'blank' or 'notebook'
+
       const SCENES = [
         { id: 'cover',  panelNum: null, title: 'Cover',   duration: 4.0 },
         { id: 'panel1', panelNum: 1,    title: 'Panel 1', duration: 4.0 }
       ];
 
-      let acc = 0;
-      for (const s of SCENES) { s.start = acc; acc += s.duration; s.end = acc; }
-      const TOTAL_DURATION = acc;
+      const AUDIO_CUES = [
+        { sceneIdx: 0, localT: 0.08, type: 'intro_jingle' },
+        { sceneIdx: 0, localT: 1.25, type: 'weird_talk', count: 4, pitch: 580 },
+        { sceneIdx: 1, localT: 0.15, type: 'narrator_talk', count: 5, pitch: 210 },
+        { sceneIdx: 1, localT: 1.30, type: 'outro_jingle' }
+      ];
 
       function renderScene(sceneIdx, localT) {
         const s = SCENES[sceneIdx];
-        return `
-          <svg viewBox="0 0 600 840" xmlns="http://www.w3.org/2000/svg">
-            <rect width="600" height="840" fill="#FFFEFA" />
-            <text x="300" y="400" text-anchor="middle" font-size="36" font-weight="800" fill="#1E1B24">
-              ${s.title} (${localT.toFixed(1)}s)
-            </text>
-          </svg>
-        `;
-      }
+        const t = clamp(localT, 0, s.duration);
+        let out = '', shakeX = 0, shakeY = 0, bg = PAPER;
 
-      function timeToScene(t) {
-        for (let i = 0; i < SCENES.length; i++) {
-          if (t < SCENES[i].end || i === SCENES.length - 1) {
-            return { sceneIdx: i, localT: Math.max(0, t - SCENES[i].start) };
+        switch (sceneIdx) {
+          case 0: {
+            const bS = easeOutBack(invLerp(0.05, 0.45, t));
+            const gY = lerp(680, 560, easeOutBack(invLerp(0.35, 0.95, t))) + Math.sin(t * 5) * 3;
+            const bubS = easeOutBack(invLerp(1.2, 1.7, t));
+            out += `<g transform="translate(76 68) scale(${bS.toFixed(3)})"><circle cx="0" cy="0" r="36" fill="#FACC15" stroke="${INK}" stroke-width="3.6"/>${svgText(0, 11, '#0', { size: 30 })}</g>`;
+            out += `<g transform="translate(338 68) scale(${bS.toFixed(3)})"><ellipse cx="0" cy="0" rx="172" ry="32" fill="#FEF9C3" stroke="${INK}" stroke-width="3.4"/>${svgText(0, 10, 'Blank Edition!', { size: 28 })}</g>`;
+            out += svgText(300, 185, 'The Weird Guy:', { size: 52 });
+            out += svgText(300, 250, 'Title Here', { size: 46, fill: '#2563EB' });
+            out += weirdGuy({ x: 255, y: gY, scale: 1.2, eyes: 'angry', mouth: 'open', t });
+            out += speechBubble({ cx: 445, cy: 405, rx: 105, ry: 66, tailX: 315, tailY: 480, lines: ['Uh-oh!'], fontSize: 34, scale: bubS, fill: '#FEF9C3' });
+            out += svgText(300, 785, 'By: superbear1859', { size: 28 });
+            break;
+          }
+          case 1: {
+            const bubS = easeOutBack(invLerp(0.8, 1.3, t));
+            out += svgText(300, 95, 'Narrator caption goes here!', { size: 30, fill: '#2563EB' });
+            out += weirdGuy({ x: 300, y: 545, scale: 1.15, eyes: 'normal', mouth: 'open', t });
+            out += speechBubble({ cx: 300, cy: 290, rx: 160, ry: 62, tailX: 300, tailY: 425, lines: ['Template works!'], fontSize: 30, scale: bubS });
+            break;
           }
         }
-        return { sceneIdx: 0, localT: 0 };
-      }
 
-      const stageEl = document.getElementById('stage');
-      const playOverlay = document.getElementById('playOverlay');
-      const sceneBadge = document.getElementById('sceneBadge');
-      const timeReadout = document.getElementById('timeReadout');
-      const scrubber = document.getElementById('scrubber');
-      const btnPlay = document.getElementById('btnPlay');
-      const playIcon = document.getElementById('playIcon');
-      const playLabel = document.getElementById('playLabel');
-      const btnRestart = document.getElementById('btnRestart');
-      const btnPrev = document.getElementById('btnPrev');
-      const btnNext = document.getElementById('btnNext');
-      const btnMute = document.getElementById('btnMute');
-      const speedSelect = document.getElementById('speedSelect');
-      const sceneGrid = document.getElementById('sceneGrid');
-
-      let currentTime = 0, playing = false, speed = 1.0, lastFrameTs = null;
-      let activeSceneIdx = -1, hasInteracted = false, muted = false;
-
-      SCENES.forEach((s, i) => {
-        const btn = document.createElement('button');
-        btn.className = 'scene-pill';
-        btn.dataset.idx = i;
-        btn.textContent = s.panelNum === null ? 'Cover' : `${s.panelNum}. ${s.title}`;
-        btn.addEventListener('click', () => {
-          playOverlay.style.opacity = '0';
-          playOverlay.style.pointerEvents = 'none';
-          seekTo(s.start + 0.01);
-          setPlaying(true);
+        return wrapPanel(out, {
+          panelNum: s.panelNum,
+          shakeX,
+          shakeY,
+          bg,
+          paper: PAPER_STYLE,
+          idPrefix: 'v' + VOLUME_ID
         });
-        sceneGrid.appendChild(btn);
-      });
-
-      const fmtTime = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
-
-      function updateUI() {
-        const { sceneIdx, localT } = timeToScene(currentTime);
-        const s = SCENES[sceneIdx];
-        stageEl.innerHTML = renderScene(sceneIdx, localT);
-        sceneBadge.textContent = `${s.panelNum === null ? 'Cover' : 'Panel ' + s.panelNum} • ${sceneIdx + 1} / ${SCENES.length}`;
-        timeReadout.textContent = `${fmtTime(currentTime)} / ${fmtTime(TOTAL_DURATION)}`;
-        scrubber.value = Math.round((currentTime / TOTAL_DURATION) * 1000);
-        if (sceneIdx !== activeSceneIdx) {
-          activeSceneIdx = sceneIdx;
-          for (const el of sceneGrid.children) {
-            el.className = Number(el.dataset.idx) === sceneIdx ? 'scene-pill active' : 'scene-pill';
-          }
-          if (hasInteracted && window.WeirdGuyProgress) {
-            window.WeirdGuyProgress.save(VOLUME_ID, sceneIdx, SCENES.length, currentTime >= TOTAL_DURATION - 0.1);
-          }
-        }
       }
 
-      function seekTo(t) {
-        hasInteracted = true;
-        currentTime = Math.max(0, Math.min(TOTAL_DURATION, t));
-        updateUI();
-      }
-
-      function setPlaying(val) {
-        playing = val;
-        playIcon.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
-        playLabel.textContent = playing ? 'Pause' : 'Play';
-        if (playing) {
-          hasInteracted = true;
-          playOverlay.style.opacity = '0';
-          playOverlay.style.pointerEvents = 'none';
-          if (currentTime >= TOTAL_DURATION - 0.05) seekTo(0);
-          lastFrameTs = performance.now();
-          requestAnimationFrame(tick);
-        }
-      }
-
-      function tick(now) {
-        if (!playing) return;
-        const dt = Math.min(0.08, (now - lastFrameTs) / 1000) * speed;
-        lastFrameTs = now;
-        currentTime = Math.min(TOTAL_DURATION, currentTime + dt);
-        updateUI();
-        if (currentTime >= TOTAL_DURATION) {
-          if (window.WeirdGuyProgress) window.WeirdGuyProgress.save(VOLUME_ID, SCENES.length - 1, SCENES.length, true);
-          setPlaying(false);
-        } else {
-          requestAnimationFrame(tick);
-        }
-      }
-
-      btnPlay.addEventListener('click', () => setPlaying(!playing));
-      document.getElementById('stageContainer').addEventListener('click', () => setPlaying(!playing));
-      document.getElementById('overlayPlayBtn').addEventListener('click', (e) => { e.stopPropagation(); setPlaying(true); });
-      btnRestart.addEventListener('click', () => { seekTo(0); setPlaying(true); });
-      btnPrev.addEventListener('click', () => seekTo(SCENES[Math.max(0, activeSceneIdx - 1)].start + 0.01));
-      btnNext.addEventListener('click', () => seekTo(SCENES[Math.min(SCENES.length - 1, activeSceneIdx + 1)].start + 0.01));
-      scrubber.addEventListener('input', () => seekTo((Number(scrubber.value) / 1000) * TOTAL_DURATION));
-      speedSelect.addEventListener('change', () => { speed = Number(speedSelect.value) || 1; });
-      btnMute.addEventListener('click', () => {
-        muted = !muted;
-        btnMute.innerHTML = muted ? '&#128263; Muted' : '&#128266; Sound On';
-      });
-      window.addEventListener('keydown', (e) => {
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
-        if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
-        else if (e.code === 'ArrowLeft') { e.preventDefault(); btnPrev.click(); }
-        else if (e.code === 'ArrowRight') { e.preventDefault(); btnNext.click(); }
-        else if (e.key === 'm' || e.key === 'M') { btnMute.click(); }
-      });
-
-      window.WeirdGuyVolume = {
+      K.mountVolume({
         id: VOLUME_ID,
         number: Number(VOLUME_ID),
         title: 'Title Here',
-        edition: 'Edition Name',
+        edition: 'Blank Edition!',
         author: 'superbear1859',
         scenes: SCENES,
+        audioCues: AUDIO_CUES,
         renderScene
-      };
-
-      const initialScene = window.WeirdGuyProgress ? window.WeirdGuyProgress.getInitialSceneFromHash(SCENES.length) : null;
-      if (initialScene !== null && initialScene > 0) {
-        currentTime = SCENES[initialScene].start + 0.01;
-      }
-      updateUI();
+      });
     })();
   </script>
   <script src="../../assets/print.js?v=2"></script>
