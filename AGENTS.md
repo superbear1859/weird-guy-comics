@@ -20,6 +20,10 @@ weird-guy-comics/
 ├── .nojekyll                  # Disables Jekyll on GitHub Pages
 ├── AGENTS.md                  # Agent guide, comic authoring workflow & QA rules
 ├── README.md                  # Repo overview & adding-volumes guide
+├── .agents/
+│   └── skills/
+│       └── add-weird-guy-volume/
+│           └── SKILL.md       # Repo-level Agent Skill for fast-track volume creation
 ├── assets/
 │   ├── reader.css             # Shared warm paper / comic theme & fullscreen styles
 │   ├── nav.js                 # Shared top/bottom series nav, fullscreen + wake-lock & localStorage progress
@@ -36,7 +40,7 @@ weird-guy-comics/
 
 ## 3. Fast-Track Workflow: Adding Vol. #13+ from Hand-Drawn Photos
 
-When the user provides photos of a new hand-drawn comic volume, use the **`add-weird-guy-volume`** skill (and `scripts/` helpers + `assets/comic-kit.js?v=1`) to move straight to implementation in ~5 turns without asking redundant setup questions:
+When the user provides photos of a new hand-drawn comic volume, use the repo-level **`.agents/skills/add-weird-guy-volume/SKILL.md`** skill (along with `scripts/` helpers and `assets/comic-kit.js?v=1`) to move straight to implementation in ~5 turns without asking redundant setup questions:
 
 1. **Crop & transcribe carefully**:
    - Run `python3 scripts/crop_sheets.py <photo1> [photo2 ...] --out <scratch_dir>/crops` (always write crops outside the git repo) and inspect all quadrants in parallel.

@@ -12,6 +12,10 @@ weird-guy-comics/
 ├── volumes.json           # Manifest listing all volumes (single source of truth)
 ├── .nojekyll              # Serves files directly on GitHub Pages without Jekyll
 ├── AGENTS.md              # Agent guide, comic authoring workflow & print spec
+├── .agents/
+│   └── skills/
+│       └── add-weird-guy-volume/
+│           └── SKILL.md   # Repo-level Agent Skill for fast-track volume authoring
 ├── assets/
 │   ├── reader.css         # Shared warm paper / comic theme
 │   ├── nav.js             # Shared top/bottom volume nav, fullscreen + wake-lock & localStorage progress
