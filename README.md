@@ -28,7 +28,8 @@ weird-guy-comics/
     ├── 08/index.html      # Volume #8: I Once Saw a Poop and Found a Guy Who Said...
     ├── 09/index.html      # Volume #9: Poop!!!
     ├── 10/index.html      # Volume #10: Let's Time Travel!!!
-    └── 11/index.html      # Volume #11: Is He Dead in the Future??
+    ├── 11/index.html      # Volume #11: Is He Dead in the Future??
+    └── 12/index.html      # Volume #12: Let's Blast to the Past!!!
 ```
 
 ## Adding a New Volume (e.g., Volume #5)

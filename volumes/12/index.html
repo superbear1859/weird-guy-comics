@@ -1,0 +1,1059 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Weird Guy #12: Let's Blast to the Past!!! — Animated Comic by superbear1859</title>
+  <link rel="stylesheet" href="../../assets/reader.css?v=2" />
+</head>
+<body>
+  <div class="wrap">
+    <nav id="seriesNav" class="series-nav" aria-label="Series navigation"></nav>
+
+    <div class="topbar">
+      <div>
+        <div class="title-row">
+          <span class="badge-num" style="background: #A3E635;">#12</span>
+          <h1>The Weird Guy: Let's Blast to the Past!!!</h1>
+        </div>
+        <div class="subtitle">Blank Edition!!! &bull; By superbear1859 &bull; Animated Comic with Cartoon SFX</div>
+      </div>
+      <div class="meta-row">
+        <span id="sceneBadge" class="pill-badge">Cover &bull; 1 / 16</span>
+        <span id="timeReadout" class="time-txt">0:00 / 1:00</span>
+      </div>
+    </div>
+
+    <div class="card stage-wrap">
+      <div class="comic-stage-shell" id="stageContainer" title="Click to Play / Pause">
+        <div id="stage" style="width:100%;height:100%;"></div>
+        <div id="playOverlay">
+          <button id="overlayPlayBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            Watch Animated Comic #12 (with Sound!)
+          </button>
+          <span class="overlay-hint">Click anywhere or press Space</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input id="scrubber" type="range" min="0" max="1000" value="0" step="1" aria-label="Animation timeline" />
+        <div class="btn-bar">
+          <div class="btn-group">
+            <button id="btnPlay" class="btn-primary"><span id="playIcon">&#9654;</span><span id="playLabel">Play</span></button>
+            <button id="btnRestart" class="btn-sec" title="Restart from Cover">&#8634; Restart</button>
+            <button id="btnPrev" class="btn-sec" title="Previous Panel (Left Arrow)">&#9664; Prev</button>
+            <button id="btnNext" class="btn-sec" title="Next Panel (Right Arrow)">Next &#9654;</button>
+          </div>
+          <div class="btn-group">
+            <label class="speed-lbl">Speed
+              <select id="speedSelect">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+              </select>
+            </label>
+            <button id="btnMute" class="btn-sec" title="Toggle Sound Effects (M)">&#128266; Sound On</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid-head">
+        <span>Jump to Panel</span>
+        <span>Shortcuts: Space (Play) &bull; &larr;/&rarr; (Panels) &bull; M (Mute)</span>
+      </div>
+      <div id="sceneGrid"></div>
+    </div>
+
+    <div id="bottomVolNav" class="bottom-vol-nav"></div>
+  </div>
+
+  <script src="../../assets/nav.js?v=3" data-volume-id="12"></script>
+<script>
+/* ============================================================================
+ * THE WEIRD GUY #12: Let's Blast to the Past!!! (Blank Edition!!!) — By superbear1859
+ * Self-Contained Hand-Drawn SVG Comic Engine + Web Audio Cartoon SFX Engine
+ * ============================================================================ */
+(function () {
+  'use strict';
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const INK = '#1E1B24';
+  const PAPER = '#FFFEFA';
+  const FONT = "'Humor Sans', 'Comic Neue', 'Comic Sans MS', 'Chalkboard SE', 'Marker Felt', cursive, sans-serif";
+
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const invLerp = (a, b, v) => clamp((v - a) / (b - a), 0, 1);
+  const easeOutCubic = t => 1 - Math.pow(1 - clamp(t), 3);
+  const easeInOutCubic = t => {
+    t = clamp(t);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const easeOutBack = (t, s = 1.70158) => {
+    t = clamp(t) - 1;
+    return 1 + (s + 1) * t * t * t + s * t * t;
+  };
+
+  const SCENES = [
+    { id: 'cover',   panelNum: null, title: 'Cover',                  duration: 3.9 },
+    { id: 'panel1',  panelNum: 1,    title: 'Past Blaster!!!',        duration: 3.7 },
+    { id: 'panel2',  panelNum: 2,    title: 'In the Past!',           duration: 3.5 },
+    { id: 'panel3',  panelNum: 3,    title: 'ROAR! Whip!',            duration: 4.0 },
+    { id: 'panel4',  panelNum: 4,    title: 'Foldingchairtailo...',   duration: 4.0 },
+    { id: 'panel5',  panelNum: 5,    title: 'Dinosaur Book!',         duration: 3.6 },
+    { id: 'panel6',  panelNum: 6,    title: "Fwoom! It's Big!",       duration: 4.3 },
+    { id: 'panel7',  panelNum: 7,    title: 'Blank Pages!',           duration: 3.5 },
+    { id: 'panel8',  panelNum: 8,    title: 'Not Filling Out!',       duration: 3.3 },
+    { id: 'panel9',  panelNum: 9,    title: 'Nope!!!',                duration: 3.4 },
+    { id: 'panel10', panelNum: 10,   title: 'An Apple!!!',            duration: 3.6 },
+    { id: 'panel11', panelNum: 11,   title: 'Appleasaurus!!!',        duration: 4.0 },
+    { id: 'panel12', panelNum: 12,   title: 'A VR Headset!',          duration: 3.8 },
+    { id: 'panel13', panelNum: 13,   title: 'SpikeVR34Losaurus!',     duration: 3.9 },
+    { id: 'panel14', panelNum: 14,   title: 'How Do You Know?',       duration: 3.5 },
+    { id: 'panel15', panelNum: 15,   title: 'The End',                duration: 4.2 }
+  ];
+
+  let acc = 0;
+  for (const s of SCENES) { s.start = acc; acc += s.duration; s.end = acc; }
+  const TOTAL_DURATION = acc;
+
+  const AUDIO_CUES = [
+    { sceneIdx: 0, localT: 0.08, type: 'intro_jingle' },
+    { sceneIdx: 0, localT: 1.30, type: 'weird_talk', count: 4, pitch: 580 },
+    { sceneIdx: 1, localT: 0.10, type: 'evil_laugh' },
+    { sceneIdx: 1, localT: 0.70, type: 'time_blast' },
+    { sceneIdx: 1, localT: 1.50, type: 'weird_yell', pitch: 640 },
+    { sceneIdx: 2, localT: 0.12, type: 'narrator_talk', count: 5, pitch: 205 },
+    { sceneIdx: 2, localT: 1.15, type: 'relax_sigh' },
+    { sceneIdx: 2, localT: 1.55, type: 'weird_talk', count: 3, pitch: 520 },
+    { sceneIdx: 3, localT: 0.18, type: 'dino_roar' },
+    { sceneIdx: 3, localT: 0.72, type: 'whip_crack' },
+    { sceneIdx: 3, localT: 1.15, type: 'zoing' },
+    { sceneIdx: 4, localT: 0.10, type: 'narrator_talk', count: 8, pitch: 215 },
+    { sceneIdx: 4, localT: 1.15, type: 'magic_poof' },
+    { sceneIdx: 4, localT: 1.85, type: 'weird_yell', pitch: 630 },
+    { sceneIdx: 5, localT: 0.12, type: 'giggle' },
+    { sceneIdx: 5, localT: 0.85, type: 'thud' },
+    { sceneIdx: 5, localT: 1.35, type: 'weird_talk', count: 3, pitch: 600 },
+    { sceneIdx: 6, localT: 0.10, type: 'evil_laugh' },
+    { sceneIdx: 6, localT: 0.65, type: 'book_fwoom' },
+    { sceneIdx: 6, localT: 1.55, type: 'weird_yell', pitch: 680 },
+    { sceneIdx: 7, localT: 0.30, type: 'weird_talk', count: 6, pitch: 590 },
+    { sceneIdx: 7, localT: 1.45, type: 'narrator_talk', count: 5, pitch: 205 },
+    { sceneIdx: 8, localT: 0.35, type: 'weird_talk', count: 7, pitch: 620 },
+    { sceneIdx: 9, localT: 0.12, type: 'narrator_talk', count: 6, pitch: 210 },
+    { sceneIdx: 9, localT: 1.35, type: 'weird_talk', count: 3, pitch: 580 },
+    { sceneIdx: 10, localT: 0.35, type: 'weird_talk', count: 4, pitch: 580 },
+    { sceneIdx: 10, localT: 1.15, type: 'pluck_pop' },
+    { sceneIdx: 11, localT: 0.10, type: 'evil_laugh' },
+    { sceneIdx: 11, localT: 0.75, type: 'dino_roar' },
+    { sceneIdx: 11, localT: 1.35, type: 'zoing' },
+    { sceneIdx: 12, localT: 0.35, type: 'weird_talk', count: 5, pitch: 600 },
+    { sceneIdx: 12, localT: 1.15, type: 'pluck_pop' },
+    { sceneIdx: 13, localT: 0.12, type: 'narrator_talk', count: 6, pitch: 215 },
+    { sceneIdx: 13, localT: 0.85, type: 'dino_roar' },
+    { sceneIdx: 13, localT: 1.55, type: 'weird_yell', pitch: 660 },
+    { sceneIdx: 14, localT: 0.35, type: 'weird_talk', count: 8, pitch: 560 },
+    { sceneIdx: 15, localT: 0.15, type: 'narrator_talk', count: 4, pitch: 210 },
+    { sceneIdx: 15, localT: 0.90, type: 'outro_jingle' },
+    { sceneIdx: 15, localT: 1.95, type: 'weird_talk', count: 3, pitch: 520 }
+  ].map((c, idx) => ({ ...c, id: idx, globalT: SCENES[c.sceneIdx].start + c.localT }));
+
+  // --- SVG Primitives ---
+  const esc = str => String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+  function svgText(x, y, text, opts = {}) {
+    const { size = 28, weight = '700', fill = INK, anchor = 'middle', rot = 0, opacity = 1, stroke = 'none', strokeWidth = 0, letterSpacing = 0.3 } = opts;
+    if (opacity <= 0.005) return '';
+    const tf = rot ? ` transform="rotate(${rot.toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})"` : '';
+    const st = stroke !== 'none' ? ` stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" paint-order="stroke"` : '';
+    return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}" letter-spacing="${letterSpacing}" opacity="${opacity.toFixed(3)}"${st}${tf}>${esc(text)}</text>`;
+  }
+
+  function svgMultiText(x, y, lines, opts = {}) {
+    const lineH = opts.lineHeight || (opts.size || 24) * 1.18;
+    const startY = y - ((lines.length - 1) * lineH) / 2;
+    return lines.map((line, i) => svgText(x, startY + i * lineH, line, opts)).join('');
+  }
+
+  function speechBubble(opts) {
+    const { cx, cy, rx, ry, tailX, tailY, lines = [], fontSize = 22, lineHeight, fill = '#FFFFFF', stroke = INK, strokeWidth = 3.2, textColor = INK, spiky = false, scale = 1, opacity = 1, rot = 0 } = opts;
+    if (opacity <= 0.005 || scale <= 0.01) return '';
+    let shape = '';
+    if (spiky) {
+      const spikes = 16, pts = [];
+      for (let i = 0; i < spikes * 2; i++) {
+        const a = (i / (spikes * 2)) * Math.PI * 2;
+        const m = i % 2 === 0 ? 1.12 : 0.88;
+        pts.push(`${(Math.cos(a) * rx * m).toFixed(1)},${(Math.sin(a) * ry * m).toFixed(1)}`);
+      }
+      let tail = '';
+      if (tailX !== undefined && tailY !== undefined) {
+        const dx = tailX - cx, dy = tailY - cy, ang = Math.atan2(dy, dx);
+        tail = `<path d="M ${(Math.cos(ang - 0.25) * rx * 0.72).toFixed(1)} ${(Math.sin(ang - 0.25) * ry * 0.72).toFixed(1)} L ${dx.toFixed(1)} ${dy.toFixed(1)} L ${(Math.cos(ang + 0.25) * rx * 0.72).toFixed(1)} ${(Math.sin(ang + 0.25) * ry * 0.72).toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" stroke-linecap="round"/>`;
+      }
+      shape = `${tail}<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>`;
+    } else {
+      const k = 0.55228;
+      const d = [
+        `M 0 ${(-ry).toFixed(1)}`,
+        `C ${(rx * k * 1.03).toFixed(1)} ${(-ry * 0.99).toFixed(1)}, ${(rx * 1.02).toFixed(1)} ${(-ry * k).toFixed(1)}, ${(rx * 0.99).toFixed(1)} 0`,
+        `C ${(rx * 1.01).toFixed(1)} ${(ry * k * 1.02).toFixed(1)}, ${(rx * k).toFixed(1)} ${(ry * 1.02).toFixed(1)}, 0 ${(ry * 0.99).toFixed(1)}`,
+        `C ${(-rx * k * 1.02).toFixed(1)} ${(ry * 1.01).toFixed(1)}, ${(-rx * 1.02).toFixed(1)} ${(ry * k).toFixed(1)}, ${(-rx * 0.99).toFixed(1)} 0`,
+        `C ${(-rx * 1.01).toFixed(1)} ${(-ry * k * 1.02).toFixed(1)}, ${(-rx * k).toFixed(1)} ${(-ry * 1.02).toFixed(1)}, 0 ${(-ry).toFixed(1)} Z`
+      ].join(' ');
+      let tail = '', maskPatch = '';
+      if (tailX !== undefined && tailY !== undefined) {
+        const dx = tailX - cx, dy = tailY - cy, ang = Math.atan2(dy, dx);
+        const b1x = Math.cos(ang - 0.24) * rx * 0.85, b1y = Math.sin(ang - 0.24) * ry * 0.85;
+        const b2x = Math.cos(ang + 0.24) * rx * 0.85, b2y = Math.sin(ang + 0.24) * ry * 0.85;
+        const midX = (b1x + b2x) * 0.35 + dx * 0.35, midY = (b1y + b2y) * 0.35 + dy * 0.35;
+        tail = `<path d="M ${b1x.toFixed(1)} ${b1y.toFixed(1)} Q ${midX.toFixed(1)} ${midY.toFixed(1)} ${dx.toFixed(1)} ${dy.toFixed(1)} Q ${(midX + (b2x - b1x) * 0.3).toFixed(1)} ${(midY + (b2y - b1y) * 0.3).toFixed(1)} ${b2x.toFixed(1)} ${b2y.toFixed(1)}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round" stroke-linecap="round"/>`;
+        maskPatch = `<path d="M ${(b1x * 0.95).toFixed(1)} ${(b1y * 0.95).toFixed(1)} L ${(dx * 0.78).toFixed(1)} ${(dy * 0.78).toFixed(1)} L ${(b2x * 0.95).toFixed(1)} ${(b2y * 0.95).toFixed(1)} Z" fill="${fill}" stroke="none"/>`;
+      }
+      shape = `${tail}<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${strokeWidth}" stroke-linejoin="round"/>${maskPatch}`;
+    }
+    const txt = svgMultiText(0, 6, lines, { size: fontSize, lineHeight: lineHeight || fontSize * 1.15, fill: textColor });
+    return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="${opacity.toFixed(3)}">${shape}${txt}</g>`;
+  }
+
+  function handArrow(x1, y1, x2, y2, cx, cy, color = INK) {
+    const ang = Math.atan2(y2 - cy, x2 - cx), len = 12;
+    return `<g stroke="${color}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M ${x1.toFixed(1)} ${y1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>
+      <path d="M ${(x2 - Math.cos(ang - 0.5) * len).toFixed(1)} ${(y2 - Math.sin(ang - 0.5) * len).toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} L ${(x2 - Math.cos(ang + 0.5) * len).toFixed(1)} ${(y2 - Math.sin(ang + 0.5) * len).toFixed(1)}"/>
+    </g>`;
+  }
+
+  // Canonical Weird Guy (V-shaped angry eyebrows, NO duplicate eyebrows!)
+  function weirdGuy(opts = {}) {
+    const {
+      x = 300, y = 500, scale = 1, rot = 0,
+      eyes = 'normal', mouth = 'open', arms = 'out',
+      dinoSpike = false, reachLeft = false, reachRight = false,
+      t = 0, opacity = 1
+    } = opts;
+    if (opacity <= 0.005) return '';
+    const mouthPulse = mouth === 'yell' ? 1 + Math.sin(t * 28) * 0.09 : 1;
+    const hw = Math.sin(t * 14) * 2.5;
+    const torso = `<path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`;
+    const legSvg = `<path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
+    let armSvg = `<path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    if (reachLeft) armSvg = `<path d="M -11 14 Q -78 -12 -145 28 M 11 14 L 48 18" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    else if (reachRight) armSvg = `<path d="M -11 14 L -46 18 M 11 14 Q 58 26 98 -8" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    else if (arms === 'up') armSvg = `<path d="M -11 12 L -50 -20 M 11 12 L 50 -16" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+
+    const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
+    const eyebrows = `<path d="M ${(-18 + hw * 0.4).toFixed(1)} -124 L -1 -90 L ${(19 + hw * 0.4).toFixed(1)} -126" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+
+    // Tiny spiky thorn from the Foldingchairtailosaurus stuck on side of his head (Panels 3–7!)
+    const spikeSvg = dinoSpike ? `<polygon points="40,-54 68,-64 62,-38" fill="#84CC16" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` : '';
+
+    let eyeSvg = `<path d="M -12 -75 L -11 -56 M 12 -75 L 13 -56" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+    if (eyes === 'angry') eyeSvg = `<path d="M -14 -76 L -12 -55 M 14 -76 L 12 -55" stroke="${INK}" stroke-width="4.2" stroke-linecap="round"/>`;
+    else if (eyes === 'squint') eyeSvg = `<path d="M -22 -70 L -10 -62 L -22 -54 M 22 -70 L 10 -62 L 22 -54" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`;
+    else if (eyes === 'chill') eyeSvg = `<path d="M -20 -66 L -6 -66 M 6 -66 L 20 -66" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+
+    const mouthSvg = mouth === 'yell'
+      ? `<g transform="translate(0 -34) scale(1 ${mouthPulse.toFixed(3)})"><ellipse cx="0" cy="0" rx="14" ry="20" fill="${INK}"/><ellipse cx="0" cy="10" rx="8" ry="6" fill="#DC2626" opacity="0.85"/></g>`
+      : `<ellipse cx="0" cy="-36" rx="12" ry="17" fill="${INK}"/>`;
+
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="${opacity.toFixed(3)}">
+      ${legSvg}${torso}${armSvg}${head}${eyebrows}${spikeSvg}${eyeSvg}${mouthSvg}
+    </g>`;
+  }
+
+  function foldingChair({ x = 300, y = 500, scale = 1, rot = 0, seatColor = '#60A5FA' }) {
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})">
+      <g stroke="#475569" stroke-width="5.2" stroke-linecap="round">
+        <line x1="-82" y1="0" x2="-22" y2="88"/><line x1="-18" y1="0" x2="-88" y2="88"/>
+        <line x1="18" y1="0" x2="88" y2="88"/><line x1="82" y1="0" x2="22" y2="88"/>
+      </g>
+      <g stroke="${INK}" stroke-width="2.2" stroke-linecap="round">
+        <line x1="-82" y1="0" x2="-22" y2="88"/><line x1="-18" y1="0" x2="-88" y2="88"/>
+        <line x1="18" y1="0" x2="88" y2="88"/><line x1="82" y1="0" x2="22" y2="88"/>
+      </g>
+      <rect x="-112" y="-8" width="224" height="15" rx="6" fill="${seatColor}" stroke="${INK}" stroke-width="3.4"/>
+    </g>`;
+  }
+
+  // Past Blaster Ray Gun (Panel 1!)
+  function pastBlaster({ x, y, scale = 1, zapping = false, zapLen = 128, t = 0 }) {
+    const jitter = zapping ? Math.sin(t * 60) * 3 : 0;
+    let zapSvg = '';
+    if (zapping) {
+      const segs = 5;
+      let d1 = 'M -62 0', d2 = 'M -62 8';
+      for (let i = 1; i <= segs; i++) {
+        const px = -62 - (zapLen * i) / segs;
+        const py = (i % 2 === 0 ? -18 : 18) + Math.sin(t * 45 + i * 2) * 6;
+        d1 += ` L ${px.toFixed(1)} ${(py - 6).toFixed(1)}`;
+        d2 += ` L ${px.toFixed(1)} ${(py + 12).toFixed(1)}`;
+      }
+      zapSvg = `<g>
+        <path d="${d1}" fill="none" stroke="#A3E635" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.72"/>
+        <path d="${d1}" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="${d2}" fill="none" stroke="#FACC15" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.7"/>
+        <circle cx="${(-62 - zapLen).toFixed(1)}" cy="4" r="${(18 + Math.sin(t * 40) * 5).toFixed(1)}" fill="#A3E635" opacity="0.8"/>
+      </g>`;
+    }
+    return `<g transform="translate(${(x + jitter).toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})">
+      ${zapSvg}
+      <!-- Top & bottom blaster fins -->
+      <rect x="28" y="-92" width="26" height="52" rx="4" fill="#94A3B8" stroke="${INK}" stroke-width="3.2"/>
+      <rect x="28" y="42" width="26" height="56" rx="4" fill="#94A3B8" stroke="${INK}" stroke-width="3.2"/>
+      <rect x="-32" y="-66" width="42" height="26" rx="5" fill="#CBD5E1" stroke="${INK}" stroke-width="3.2"/>
+      <rect x="-46" y="-42" width="108" height="86" rx="10" fill="#ECFCCB" stroke="${INK}" stroke-width="3.8"/>
+      <ellipse cx="-48" cy="2" rx="22" ry="38" fill="${INK}" stroke="${INK}" stroke-width="3.4"/>
+      <ellipse cx="-52" cy="2" rx="11" ry="22" fill="${zapping ? '#A3E635' : '#475569'}"/>
+      ${svgMultiText(14, 4, ['past', 'blaster!!!'], { size: 20, lineHeight: 22, fill: '#3F6212' })}
+    </g>`;
+  }
+
+  // Foldingchairtailosaurus (Panel 3!) — spiky green dino whose whip tail ends in a folding chair!
+  function foldingChairDino({ x = 285, y = 655, scale = 1, t = 0 }) {
+    const whip = Math.sin(t * 14) * 6;
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})">
+      <!-- Spiky whip tail curving up on the right with a folding chair on the tip! -->
+      <g transform="rotate(${whip.toFixed(1)} 48 65)">
+        <path d="M 42 75 C 125 55, 162 -15, 145 -112" fill="none" stroke="#65A30D" stroke-width="26" stroke-linecap="round"/>
+        <path d="M 42 75 C 125 55, 162 -15, 145 -112" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+        <!-- Spikes along the tail -->
+        <path d="M 102 68 L 128 82 L 116 48 L 146 56 L 132 22 L 164 24 L 144 -12 L 174 -16 L 152 -52 L 178 -62 L 148 -92" fill="#84CC16" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- Folding chair disguised right on the tail tip! -->
+        <g transform="translate(142 -128) rotate(-8)">
+          <rect x="-56" y="-6" width="112" height="11" rx="4" fill="#60A5FA" stroke="${INK}" stroke-width="3"/>
+          <g stroke="${INK}" stroke-width="2.8" stroke-linecap="round">
+            <line x1="-42" y1="4" x2="-14" y2="34"/><line x1="-14" y1="4" x2="-42" y2="34"/>
+            <line x1="14" y1="4" x2="42" y2="34"/><line x1="42" y1="4" x2="14" y2="34"/>
+          </g>
+        </g>
+      </g>
+      <!-- Left spiky back fins -->
+      <path d="M -52 55 L -115 20 L -75 72 L -128 62 L -82 102 L -120 108 L -64 118 Z" fill="#84CC16" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Dino body & feet -->
+      <path d="M -68 128 C -62 32, 62 32, 68 128 Z" fill="#65A30D" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M -45 128 L -55 152 L -28 144 L -18 156 L -10 128 M 10 128 L 18 156 L 28 144 L 55 152 L 45 128" fill="#4D7C0F" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+      <!-- Fierce Dino Head + Big Angry V-Eyebrows + Roaring Mouth -->
+      <path d="M 0 -86 C 58 -86, 72 -32, 58 28 C 46 66, -46 66, -58 28 C -72 -32, -58 -86, 0 -86 Z" fill="#84CC16" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+      <path d="M -68 -74 L 0 -22 L 68 -74" fill="none" stroke="${INK}" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="-26" cy="-52" r="6" fill="${INK}"/><circle cx="26" cy="-52" r="6" fill="${INK}"/>
+      <ellipse cx="0" cy="14" rx="22" ry="30" fill="${INK}"/>
+      <ellipse cx="0" cy="28" rx="13" ry="9" fill="#EF4444"/>
+    </g>`;
+  }
+
+  // Fluffy Magic Spell "poof!!!" cloud (Panel 4!)
+  function poofCloud({ x = 155, y = 735, scale = 1, t = 0 }) {
+    if (scale <= 0.02) return '';
+    return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})">
+      <path d="M -92 18 C -132 14, -134 -46, -88 -58 C -82 -112, -6 -128, 26 -90 C 68 -120, 132 -80, 108 -28 C 146 10, 114 76, 60 72 C 28 110, -44 108, -68 72 C -112 75, -124 38, -92 18 Z"
+            fill="#F3E8FF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+      ${svgText(0, 10, 'poof!!!', { size: 42, fill: '#7C3AED', stroke: '#FFF', strokeWidth: 4 })}
+    </g>`;
+  }
+
+  // Appleasaurus (Panel 11!) — spiky apple-headed dinosaur with jagged teeth & 4 spiky legs!
+  function appleasaurus({ x = 445, y = 485, scale = 1, t = 0 }) {
+    const bob = Math.sin(t * 16) * 5;
+    return `<g transform="translate(${x.toFixed(1)} ${(y + bob).toFixed(1)}) scale(${scale.toFixed(3)})">
+      <!-- Dino body & 4 spiky legs -->
+      <path d="M -25 0 C 25 -48, 88 -72, 118 -42 C 135 -24, 115 24, 68 38 L 105 92 L 75 76 L 58 105 L 35 42 L 42 108 L 12 88 L -5 112 L -18 38 Z"
+            fill="#84CC16" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+      <!-- Shiny red apple head with stem, leaf & spiky angry crown! -->
+      <g transform="translate(-52 24)">
+        <circle cx="0" cy="0" r="46" fill="#EF4444" stroke="${INK}" stroke-width="3.8"/>
+        <path d="M -6 -46 Q 2 -74 16 -76" fill="none" stroke="#78350F" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M 8 -68 C 28 -86, 46 -68, 22 -52 Z" fill="#22C55E" stroke="${INK}" stroke-width="2.6"/>
+        <!-- Spiky crest -->
+        <path d="M -32 -38 L -28 -68 L -8 -44 L 8 -72 L 24 -42" fill="#84CC16" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+        <path d="M -26 -14 L -8 -4 M 18 -14 L 4 -4" stroke="${INK}" stroke-width="3.8" stroke-linecap="round"/>
+        <ellipse cx="-6" cy="18" rx="16" ry="18" fill="${INK}"/>
+        <path d="M -18 8 L -10 16 L -2 8 L 6 16" fill="#FFF" stroke="${INK}" stroke-width="1.6"/>
+      </g>
+    </g>`;
+  }
+
+  // SpikeVR34Losaurus (Panel 13!) — black spiky-crowned VR-visor monster dino!
+  function spikeVRDino({ x = 395, y = 465, scale = 1, t = 0 }) {
+    const bob = Math.sin(t * 16) * 5;
+    return `<g transform="translate(${x.toFixed(1)} ${(y + bob).toFixed(1)}) scale(${scale.toFixed(3)})">
+      <!-- Jagged beast body -->
+      <path d="M -18 -22 C 32 -52, 92 -35, 112 18 L 92 78 L 68 38 L 52 88 L 28 42 L 10 88 L -15 44 L -32 76 L -48 22 Z"
+            fill="#6366F1" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+      <!-- Black spiky VR headset head! -->
+      <g transform="translate(-42 -36)">
+        <polygon points="-46,-18 -56,-78 -24,-34 0,-88 22,-34 52,-78 44,-18" fill="#1E1B24" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
+        <rect x="-48" y="-22" width="96" height="44" rx="10" fill="#1E1B24" stroke="#22D3EE" stroke-width="3.2"/>
+        <rect x="-34" y="-10" width="26" height="18" rx="4" fill="#EF4444"/>
+        <rect x="8" y="-10" width="26" height="18" rx="4" fill="#EF4444"/>
+      </g>
+    </g>`;
+  }
+
+  function wrapPanel(innerSvg, { panelNum = null, shakeX = 0, shakeY = 0, bg = PAPER } = {}) {
+    const badge = panelNum !== null
+      ? `<g opacity="0.78"><rect x="20" y="786" width="38" height="32" rx="7" fill="#FFF" stroke="${INK}" stroke-width="2.4"/>${svgText(39, 810, String(panelNum), { size: 21 })}</g>`
+      : '';
+    return `<svg xmlns="${NS}" viewBox="0 0 600 840" width="100%" height="100%" style="background:${bg};">
+      <defs>
+        <clipPath id="pc12"><rect x="12" y="12" width="576" height="816" rx="4"/></clipPath>
+        <pattern id="ht12" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="4" cy="4" r="1.2" fill="#94A3B8" opacity="0.12"/></pattern>
+      </defs>
+      <rect x="0" y="0" width="600" height="840" fill="${bg}"/>
+      <rect x="12" y="12" width="576" height="816" fill="url(#ht12)"/>
+      <g clip-path="url(#pc12)"><g transform="translate(${shakeX.toFixed(1)} ${shakeY.toFixed(1)})">${innerSvg}</g></g>
+      <rect x="10" y="10" width="580" height="820" rx="6" fill="none" stroke="${INK}" stroke-width="4.2"/>
+      ${badge}
+    </svg>`;
+  }
+
+  function renderScene(sceneIdx, localT) {
+    const s = SCENES[sceneIdx];
+    const t = clamp(localT, 0, s.duration);
+    let out = '', shakeX = 0, shakeY = 0, bg = PAPER;
+
+    switch (sceneIdx) {
+      case 0: { // COVER — "#12 Blank edition!!! The weird guy: Let's blast to the past!!!" + "oh-no!!!"
+        const bS = easeOutBack(invLerp(0.05, 0.45, t));
+        const tOp = invLerp(0.18, 0.55, t);
+        const gY = lerp(695, 565, easeOutBack(invLerp(0.4, 1.0, t))) + Math.sin(t * 5) * 3;
+        const bubS = easeOutBack(invLerp(1.25, 1.75, t));
+        const aOp = invLerp(2.1, 2.6, t);
+
+        out += `<circle cx="255" cy="548" r="142" fill="#ECFCCB" opacity="0.72"/>`;
+        out += `<g transform="translate(76 68) scale(${bS.toFixed(3)})"><circle cx="0" cy="0" r="36" fill="#A3E635" stroke="${INK}" stroke-width="3.6"/>${svgText(0, 11, '#12', { size: 30 })}</g>`;
+        out += `<g transform="translate(338 68) scale(${bS.toFixed(3)})"><ellipse cx="0" cy="0" rx="176" ry="33" fill="#F7FEE7" stroke="${INK}" stroke-width="3.4"/>${svgText(0, 10, 'Blank edition!!!', { size: 28 })}</g>`;
+
+        out += `<g opacity="${tOp.toFixed(3)}">
+          ${svgText(300, 178, 'The weird guy:', { size: 54 })}
+          ${svgMultiText(300, 260, ["Let's blast to", 'the past!!!'], { size: 48, lineHeight: 54, fill: '#4D7C0F' })}
+        </g>`;
+
+        out += weirdGuy({ x: 252, y: gY, scale: 1.2, eyes: 'angry', mouth: 'open', t });
+        out += speechBubble({
+          cx: 452, cy: 405, rx: 108, ry: 72,
+          tailX: 312, tailY: 482,
+          lines: ['oh-no!!!'],
+          fontSize: 40, scale: bubS, fill: '#FEF9C3', textColor: '#B91C1C'
+        });
+
+        out += `<g opacity="${aOp.toFixed(3)}">
+          ${svgText(205, 775, 'By: superbear1859', { size: 30, rot: -1.5 })}
+          <path d="M 66 787 Q 205 779 344 785" fill="none" stroke="#A3E635" stroke-width="4.5" stroke-linecap="round"/>
+        </g>`;
+        break;
+      }
+
+      case 1: { // Panel 1: "Hahahahaha!!!!!!" + "past blaster!!!" fires "Blast!!!" + "nooooo!!!"
+        const lB = Math.sin(t * 22) * 5;
+        const zapping = t > 0.68;
+        if (t > 0.68 && t < 1.65) shakeX = Math.sin(t * 62) * 5;
+
+        out += `<g transform="translate(0 ${lB.toFixed(1)})" opacity="${invLerp(0.05, 0.4, t).toFixed(3)}">
+          ${svgText(300, 108, 'Hahahahaha!!!!!!', { size: 54, fill: '#7C3AED', rot: -1 })}
+        </g>`;
+
+        out += weirdGuy({ x: 215, y: 525, scale: 1.12, eyes: 'angry', mouth: 'yell', t });
+        out += pastBlaster({ x: lerp(660, 462, easeOutBack(invLerp(0.22, 0.68, t))), y: 465, scale: 1.0, zapping, zapLen: 122, t });
+
+        if (zapping) {
+          out += `<g transform="translate(415 292) rotate(-14) scale(${easeOutBack(invLerp(0.68, 1.08, t)).toFixed(3)})">
+            ${svgText(0, 0, 'Blast!!!', { size: 68, fill: '#65A30D', stroke: '#ECFCCB', strokeWidth: 7 })}
+          </g>`;
+        }
+
+        out += speechBubble({
+          cx: 318, cy: 718, rx: 148, ry: 72, rot: -8,
+          tailX: 232, tailY: 615,
+          lines: ['nooooo!!!'],
+          fontSize: 44, scale: easeOutBack(invLerp(1.35, 1.85, t)), fill: '#FEE2E2', textColor: '#DC2626'
+        });
+        break;
+      }
+
+      case 2: { // Panel 2: "You're in the past!!!" + Relaxing on a folding chair!
+        bg = '#F7FEE7';
+        const bob = Math.sin(t * 3.5) * 3;
+        out += svgMultiText(300, 138, ["You're in", 'the past!!!'], { size: 64, lineHeight: 72, fill: '#3F6212', opacity: invLerp(0.08, 0.48, t) });
+
+        out += foldingChair({ x: 300, y: 710, scale: 0.96 });
+        out += weirdGuy({ x: 300, y: 662 + bob, scale: 0.96, rot: 90, eyes: 'chill', mouth: 'open', t });
+
+        out += speechBubble({
+          cx: 412, cy: 488, rx: 118, ry: 68,
+          tailX: 355, tailY: 625,
+          lines: ['Relax!!!'],
+          fontSize: 42, scale: easeOutBack(invLerp(1.3, 1.8, t)), fill: '#DCFCE7', textColor: '#15803D'
+        });
+        break;
+      }
+
+      case 3: { // Panel 3: "zoing!!!" + "boom!!! whip!!!" + Foldingchairtailosaurus "ROAR!!!"
+        bg = '#F7FEE7';
+        const launch = easeOutCubic(invLerp(0.55, 1.65, t));
+        if (t > 0.6 && t < 1.1) {
+          shakeX = Math.sin(t * 70) * 6;
+          shakeY = Math.cos(t * 65) * 5;
+        }
+
+        out += `<g transform="translate(265 112) rotate(-8) scale(${easeOutBack(invLerp(0.95, 1.4, t)).toFixed(3)})">
+          ${svgText(0, 0, 'zoing!!!', { size: 74, fill: '#EA580C', stroke: '#FFF', strokeWidth: 6 })}
+        </g>`;
+
+        // Launched Weird Guy flying through the air (with dino spike stuck on his head!)
+        out += `<g stroke="${INK}" stroke-width="3.2" stroke-linecap="round" opacity="${clamp(launch).toFixed(2)}">
+          <line x1="255" y1="265" x2="232" y2="305"/><line x1="300" y1="270" x2="285" y2="310"/><line x1="345" y1="265" x2="340" y2="305"/>
+        </g>`;
+        out += weirdGuy({
+          x: lerp(330, 315, launch), y: lerp(420, 215, launch),
+          scale: 0.95, rot: 90, eyes: 'squint', mouth: 'yell', dinoSpike: true, t
+        });
+
+        out += `<g opacity="${invLerp(0.5, 0.95, t).toFixed(2)}">
+          ${svgText(178, 395, 'boom!!!', { size: 54, fill: '#DC2626', rot: -4 })}
+          ${svgText(462, 395, 'whip!!!', { size: 52, fill: '#D97706', rot: 4 })}
+        </g>`;
+
+        out += foldingChairDino({ x: 300, y: 665, scale: 1.05, t });
+        out += speechBubble({
+          cx: 122, cy: 525, rx: 94, ry: 68, rot: -10,
+          tailX: 255, tailY: 645,
+          lines: ['ROAR!!!'],
+          fontSize: 36, scale: easeOutBack(invLerp(0.18, 0.65, t)), spiky: true, fill: '#FEF9C3', textColor: '#DC2626'
+        });
+        break;
+      }
+
+      case 4: { // Panel 4: "A foldingchairtailosaurus!!!" + magic spell + "shoom!!!" "poof!!!" "oww!!!"
+        out += svgMultiText(300, 148, ['A foldingchairtailosaurus!!!', 'poop a 6767 41 a 2 poop', 'this is a magic spell!!!'], {
+          size: 34, lineHeight: 46, fill: '#7C3AED', opacity: invLerp(0.08, 0.5, t)
+        });
+
+        // Motion lines + "shoom!!!" + "poof!!!" cloud
+        out += `<g stroke="${INK}" stroke-width="3.2" stroke-linecap="round" opacity="0.55">
+          <line x1="48" y1="595" x2="105" y2="595"/><line x1="48" y1="628" x2="112" y2="628"/><line x1="48" y1="660" x2="100" y2="660"/>
+        </g>`;
+        out += svgText(205, 612, 'shoom!!!', { size: 52, fill: '#0284C7', opacity: invLerp(0.85, 1.25, t) });
+        out += poofCloud({ x: 185, y: 745, scale: 0.92 * easeOutBack(invLerp(1.05, 1.55, t)), t });
+
+        // Flat Weird Guy on bottom-right saying "oww!!!"
+        out += weirdGuy({ x: 425, y: 745, scale: 0.96, rot: 90, eyes: 'squint', mouth: 'yell', dinoSpike: true, t });
+        out += speechBubble({
+          cx: 472, cy: 525, rx: 96, ry: 78,
+          tailX: 462, tailY: 685,
+          lines: ['oww!!!'],
+          fontSize: 42, scale: easeOutBack(invLerp(1.7, 2.15, t)), fill: '#FEE2E2', textColor: '#B91C1C'
+        });
+        break;
+      }
+
+      case 5: { // Panel 5: "Snicker!!! snicker!!!" + Tiny "The awesome dinosaur book" + "what!!!"
+        out += svgText(300, 112, 'Snicker!!! snicker!!!', { size: 48, fill: '#7C3AED', opacity: invLerp(0.08, 0.45, t) });
+
+        // Tiny dinosaur book on bottom-left
+        out += `<g transform="translate(178 725)">
+          <rect x="-30" y="-42" width="60" height="84" rx="4" fill="#ECFCCB" stroke="${INK}" stroke-width="3.4"/>
+          <rect x="-20" y="-28" width="40" height="24" rx="2" fill="#84CC16" stroke="${INK}" stroke-width="2"/>
+          <line x1="-18" y1="10" x2="18" y2="10" stroke="#4D7C0F" stroke-width="2.5"/>
+          <line x1="-18" y1="22" x2="14" y2="22" stroke="#4D7C0F" stroke-width="2.5"/>
+        </g>`;
+
+        out += `<g opacity="${invLerp(0.45, 0.9, t).toFixed(2)}">
+          ${svgMultiText(218, 565, ['The awesome', 'dinosaur book'], { size: 32, lineHeight: 36, fill: '#3F6212' })}
+          ${handArrow(195, 612, 182, 672, 185, 642, '#3F6212')}
+        </g>`;
+
+        out += weirdGuy({ x: 382, y: 695, scale: 1.0, reachLeft: true, eyes: 'angry', mouth: 'open', dinoSpike: true, t });
+        out += speechBubble({
+          cx: 482, cy: 565, rx: 94, ry: 62,
+          tailX: 412, tailY: 628,
+          lines: ['what!!!'],
+          fontSize: 36, scale: easeOutBack(invLerp(1.2, 1.7, t)), fill: '#FEF9C3', textColor: INK
+        });
+        break;
+      }
+
+      case 6: { // Panel 6: "Hahahaha!!! It's big!!!" + GIANT Pop-up Dinosaur Book ("fwoom!!!") + "ack!!!"
+        const bookS = easeOutBack(invLerp(0.55, 1.25, t));
+        if (t > 0.65 && t < 1.05) shakeY = Math.sin(t * 70) * 5;
+
+        out += svgMultiText(300, 108, ['Hahahaha!!!', "It's big!!!"], { size: 52, lineHeight: 58, fill: '#7C3AED', opacity: invLerp(0.06, 0.42, t) });
+
+        // GIANT open standing Dinosaur Book!
+        out += `<g transform="translate(225 515) scale(${bookS.toFixed(3)})">
+          <!-- Spiky "fwoom!!!" pop-up burst behind top of book -->
+          <polygon points="-145,-195 -112,-275 -62,-225 -12,-292 38,-228 96,-282 142,-195 112,-145 -115,-145"
+                   fill="#FEF08A" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+          ${svgText(0, -198, 'fwoom!!!', { size: 42, fill: '#EA580C', rot: -6 })}
+
+          <!-- Left filled page -->
+          <polygon points="-168,-182 8,-102 8,242 -168,142" fill="#FFFBEB" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+          <!-- Right BLANK page! -->
+          <polygon points="8,-102 155,-185 155,142 8,242" fill="#FFFFFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+
+          <!-- Left page details: Foldingchairtailosaurus + stats! -->
+          <g transform="translate(-80 -35) skewY(24)">
+            ${svgText(0, -82, 'Foldingchairtailosaurus', { size: 14, fill: '#3F6212' })}
+            <rect x="-66" y="-68" width="132" height="64" fill="#ECFCCB" stroke="${INK}" stroke-width="2.4"/>
+            <!-- Mini spiky dino drawing inside the page box -->
+            <circle cx="-18" cy="-36" r="15" fill="#84CC16" stroke="${INK}" stroke-width="2"/>
+            <path d="M 0 -24 L 42 -44 L 54 -24" fill="none" stroke="#65A30D" stroke-width="6"/>
+            <rect x="28" y="-54" width="28" height="6" fill="#60A5FA" stroke="${INK}" stroke-width="1.6"/>
+            ${svgMultiText(0, 50, ['Danger: high', 'Sneaky: yes', 'Do not: mistake', 'as folding chair!!'], { size: 15, lineHeight: 19, fill: INK })}
+          </g>
+
+          <!-- Right BLANK page: empty box + blank labels! -->
+          <g transform="translate(88 -35) skewY(-24)">
+            <rect x="-52" y="-68" width="104" height="64" fill="#F8FAFC" stroke="${INK}" stroke-width="2.4"/>
+            ${svgMultiText(0, 48, ['Danger: ___', 'Sneaky: ___', 'Do not: ___'], { size: 15, lineHeight: 24, fill: '#475569' })}
+          </g>
+        </g>`;
+
+        out += weirdGuy({ x: 472, y: 545, scale: 1.08, arms: 'up', eyes: 'angry', mouth: 'yell', dinoSpike: true, t });
+        out += speechBubble({
+          cx: 472, cy: 738, rx: 92, ry: 56,
+          tailX: 472, tailY: 645,
+          lines: ['ack!!!'],
+          fontSize: 40, scale: easeOutBack(invLerp(1.45, 1.95, t)), spiky: true, fill: '#FEE2E2', textColor: '#DC2626'
+        });
+        break;
+      }
+
+      case 7: { // Panel 7: "Some of them are blank!!!" / "You fill them out!!!"
+        out += weirdGuy({ x: 300, y: 515, scale: 1.15, arms: 'up', eyes: 'angry', mouth: 'yell', dinoSpike: true, t });
+        out += speechBubble({
+          cx: 300, cy: 235, rx: 168, ry: 98,
+          tailX: 300, tailY: 382,
+          lines: ['Some of', 'them are', 'blank!!!'],
+          fontSize: 36, scale: easeOutBack(invLerp(0.25, 0.75, t)), fill: '#FEF9C3', textColor: INK
+        });
+        out += svgMultiText(300, 725, ['You fill them', 'out!!!'], { size: 54, lineHeight: 62, fill: '#1D4ED8', opacity: invLerp(1.35, 1.8, t) });
+        break;
+      }
+
+      case 8: { // Panel 8: "I am not filling that out!!!"
+        out += weirdGuy({ x: 255, y: 525, scale: 1.2, arms: 'up', eyes: 'angry', mouth: 'yell', t });
+        out += speechBubble({
+          cx: 382, cy: 245, rx: 168, ry: 112,
+          tailX: 278, tailY: 392,
+          lines: ['I am not', 'filling that', 'out!!!'],
+          fontSize: 36, scale: easeOutBack(invLerp(0.25, 0.75, t)), fill: '#FEE2E2', textColor: '#B91C1C'
+        });
+        break;
+      }
+
+      case 9: { // Panel 9: "Okay, not even look at its pages!!!" / "Nope!!!"
+        out += svgMultiText(300, 148, ['Okay, not even', 'look at its', 'pages!!!'], { size: 50, lineHeight: 58, fill: '#1D4ED8', opacity: invLerp(0.08, 0.48, t) });
+        out += weirdGuy({ x: 245, y: 575, scale: 1.18, arms: 'out', eyes: 'angry', mouth: 'open', t });
+        out += speechBubble({
+          cx: 452, cy: 485, rx: 108, ry: 68,
+          tailX: 302, tailY: 525,
+          lines: ['Nope!!!'],
+          fontSize: 42, scale: easeOutBack(invLerp(1.25, 1.75, t)), fill: '#FEF9C3', textColor: '#DC2626'
+        });
+        break;
+      }
+
+      case 10: { // Panel 10: Tall Apple Tree + "An apple!!!" + "pluck!!!"
+        bg = '#F7FEE7';
+        const pluck = easeOutCubic(invLerp(1.05, 1.75, t));
+
+        // Tall prehistoric apple tree on right!
+        out += `<g>
+          <rect x="438" y="345" width="46" height="480" fill="#92400E" stroke="${INK}" stroke-width="3.6"/>
+          <path d="M 392 365 C 345 345, 345 255, 398 242 C 405 182, 502 182, 512 248 C 562 262, 562 355, 508 368 C 472 392, 415 392, 392 365 Z"
+                fill="#4ADE80" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+        </g>`;
+
+        // Shiny red apple being plucked!
+        const ax = lerp(395, 365, pluck);
+        const ay = lerp(375, 442, pluck);
+        out += `<g transform="translate(${ax.toFixed(1)} ${ay.toFixed(1)})">
+          <circle cx="0" cy="0" r="24" fill="#EF4444" stroke="${INK}" stroke-width="3.2"/>
+          <path d="M 0 -24 Q 4 -38 12 -38" fill="none" stroke="#78350F" stroke-width="3.6" stroke-linecap="round"/>
+          <path d="M 6 -34 C 18 -44, 28 -34, 14 -24 Z" fill="#22C55E" stroke="${INK}" stroke-width="2"/>
+        </g>`;
+
+        out += weirdGuy({ x: 258, y: 475, scale: 1.08, reachRight: true, eyes: 'normal', mouth: 'open', t });
+        out += speechBubble({
+          cx: 215, cy: 218, rx: 128, ry: 82,
+          tailX: 252, tailY: 352,
+          lines: ['An', 'apple!!!'],
+          fontSize: 40, scale: easeOutBack(invLerp(0.25, 0.75, t)), fill: '#FEF9C3', textColor: '#DC2626'
+        });
+
+        out += svgText(342, 565, 'pluck!!!', { size: 42, fill: '#15803D', rot: -10, opacity: invLerp(1.05, 1.45, t) });
+        break;
+      }
+
+      case 11: { // Panel 11: "Hahahahahaha!!! An appleasaurus!!!" + "Ahhh!!!" + "zoing!!!"
+        bg = '#F7FEE7';
+        const lB = Math.sin(t * 22) * 5;
+        const lunge = easeOutCubic(invLerp(0.55, 1.45, t));
+
+        out += `<g transform="translate(0 ${lB.toFixed(1)})" opacity="${invLerp(0.05, 0.42, t).toFixed(3)}">
+          ${svgMultiText(300, 112, ['Hahahahahaha!!!', 'An appleasaurus!!!'], { size: 46, lineHeight: 54, fill: '#7C3AED', rot: -1 })}
+        </g>`;
+
+        out += weirdGuy({ x: lerp(215, 155, lunge), y: 535, scale: 1.08, arms: 'up', eyes: 'angry', mouth: 'yell', t });
+        out += appleasaurus({ x: lerp(560, 445, lunge), y: 485, scale: 1.02, t });
+
+        out += speechBubble({
+          cx: 205, cy: 292, rx: 108, ry: 68,
+          tailX: 168, tailY: 412,
+          lines: ['Ahhh!!!'],
+          fontSize: 40, scale: easeOutBack(invLerp(0.85, 1.35, t)), spiky: true, fill: '#FEE2E2', textColor: '#DC2626'
+        });
+
+        out += `<g transform="translate(325 725) rotate(-6) scale(${easeOutBack(invLerp(1.25, 1.75, t)).toFixed(3)})">
+          ${svgText(0, 0, 'zoing!!!', { size: 78, fill: '#EA580C', stroke: '#FFF', strokeWidth: 7 })}
+        </g>`;
+        break;
+      }
+
+      case 12: { // Panel 12: "A VR headset!!!" + "pluck!!!"
+        const pluck = easeOutCubic(invLerp(1.05, 1.75, t));
+
+        // VR box pedestal on right
+        out += `<g transform="translate(425 565)">
+          <rect x="-56" y="-42" width="112" height="122" rx="6" fill="#E0E7FF" stroke="${INK}" stroke-width="3.8"/>
+          ${svgText(0, 32, 'VR', { size: 48, fill: '#4338CA' })}
+          <!-- Spiky black VR headset sitting on top! -->
+          <g transform="translate(0 ${(-64 - pluck * 28).toFixed(1)})">
+            <polygon points="-46,-18 -56,-76 -22,-32 0,-86 22,-32 54,-76 44,-18" fill="#1E1B24" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+            <rect x="-50" y="-22" width="100" height="44" rx="10" fill="#1E1B24" stroke="#22D3EE" stroke-width="3"/>
+            <rect x="-34" y="-10" width="26" height="18" rx="4" fill="#38BDF8"/>
+            <rect x="8" y="-10" width="26" height="18" rx="4" fill="#38BDF8"/>
+          </g>
+        </g>`;
+
+        out += weirdGuy({ x: 215, y: 545, scale: 1.12, reachRight: true, eyes: 'normal', mouth: 'open', t });
+
+        out += speechBubble({
+          cx: 245, cy: 235, rx: 148, ry: 92, rot: -10,
+          tailX: 228, tailY: 418,
+          lines: ['A VR', 'headset!!!'],
+          fontSize: 38, scale: easeOutBack(invLerp(0.25, 0.75, t)), fill: '#E0F2FE', textColor: '#1D4ED8'
+        });
+
+        out += svgText(448, 355, 'pluck!!!', { size: 52, fill: '#4F46E5', rot: -12, opacity: invLerp(1.05, 1.45, t) });
+        break;
+      }
+
+      case 13: { // Panel 13: "A spikeVR34Losaurus!!!" + SpikeVR34Losaurus lunges! "Nooo!!!"
+        const lunge = easeOutCubic(invLerp(0.45, 1.45, t));
+        if (t > 0.75 && t < 1.35) shakeX = Math.sin(t * 62) * 5;
+
+        out += svgText(300, 108, 'A spikeVR34Losaurus!!!', { size: 46, fill: '#4F46E5', opacity: invLerp(0.08, 0.48, t) });
+
+        out += weirdGuy({ x: lerp(220, 165, lunge), y: 525, scale: 1.05, rot: -82, eyes: 'squint', mouth: 'yell', t });
+        out += spikeVRDino({ x: lerp(540, 415, lunge), y: 455, scale: 1.12, t });
+
+        out += speechBubble({
+          cx: 225, cy: 712, rx: 122, ry: 72,
+          tailX: 185, tailY: 585,
+          lines: ['Nooo!!!'],
+          fontSize: 44, scale: easeOutBack(invLerp(1.35, 1.85, t)), fill: '#FEE2E2', textColor: '#DC2626'
+        });
+        break;
+      }
+
+      case 14: { // Panel 14: "How do you know what these dinos are?"
+        out += weirdGuy({ x: 185, y: 525, scale: 1.18, arms: 'up', eyes: 'angry', mouth: 'open', t });
+        out += speechBubble({
+          cx: 388, cy: 405, rx: 162, ry: 158,
+          tailX: 245, tailY: 468,
+          lines: ['How do', 'you know', 'what', 'these', 'dinos', 'are?'],
+          fontSize: 34, scale: easeOutBack(invLerp(0.25, 0.8, t)), fill: '#FEF9C3', textColor: INK
+        });
+        break;
+      }
+
+      case 15: { // Panel 15: "The book!!!" + "The End" + "ohhh!!!"
+        const endS = easeOutBack(invLerp(0.75, 1.35, t));
+        out += svgText(300, 112, 'The book!!!', { size: 64, fill: '#1D4ED8', opacity: invLerp(0.08, 0.45, t) });
+
+        out += `<g transform="translate(300 335) scale(${endS.toFixed(3)})">
+          ${svgText(0, 16, 'The End', { size: 92, fill: INK })}
+          <path d="M -165 44 Q 0 32 165 44" fill="none" stroke="#A3E635" stroke-width="6" stroke-linecap="round"/>
+        </g>`;
+
+        out += weirdGuy({ x: 422, y: 635, scale: 1.08, arms: 'up', eyes: 'normal', mouth: 'open', t });
+        out += speechBubble({
+          cx: 225, cy: 525, rx: 118, ry: 72, rot: -10,
+          tailX: 372, tailY: 572,
+          lines: ['ohhh!!!'],
+          fontSize: 42, scale: easeOutBack(invLerp(1.75, 2.25, t)), fill: '#ECFCCB', textColor: '#3F6212'
+        });
+
+        out += svgText(300, 810, 'The Weird Guy #12  •  By superbear1859', {
+          size: 19, fill: '#475569', opacity: invLerp(2.7, 3.3, t) * 0.85
+        });
+        break;
+      }
+    }
+
+    return wrapPanel(out, { panelNum: s.panelNum, shakeX, shakeY, bg });
+  }
+
+  function timeToScene(globalT) {
+    const t = clamp(globalT, 0, TOTAL_DURATION);
+    for (let i = 0; i < SCENES.length; i++) {
+      if (t < SCENES[i].end || i === SCENES.length - 1) return { sceneIdx: i, localT: t - SCENES[i].start };
+    }
+    return { sceneIdx: 0, localT: 0 };
+  }
+
+  // =========================================================================
+  // REAL-TIME WEB AUDIO CARTOON SFX & CHATTER SYNTHESIZER
+  // =========================================================================
+  let audioCtx = null;
+  let muted = false;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playTone(freq, dur, type = 'triangle', vol = 0.16, delay = 0) {
+    if (!audioCtx || muted) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type; osc.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur + 0.02);
+  }
+
+  function playSweep(f0, f1, dur, type = 'triangle', vol = 0.18, delay = 0) {
+    if (!audioCtx || muted) return;
+    const now = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(Math.max(20, f0), now);
+    osc.frequency.exponentialRampToValueAtTime(Math.max(20, f1), now + dur);
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vol, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g); g.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + dur + 0.02);
+  }
+
+  function playNoise(dur, vol = 0.16, filterFreq = 1200, filterType = 'bandpass', delay = 0) {
+    if (!audioCtx || muted) return;
+    const now = audioCtx.currentTime + delay;
+    const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+    const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    const src = audioCtx.createBufferSource(); src.buffer = buf;
+    const flt = audioCtx.createBiquadFilter(); flt.type = filterType; flt.frequency.setValueAtTime(filterFreq, now);
+    const g = audioCtx.createGain();
+    g.gain.setValueAtTime(vol, now); g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    src.connect(flt); flt.connect(g); g.connect(audioCtx.destination);
+    src.start(now);
+  }
+
+  function triggerCue(cue) {
+    if (muted || !audioCtx) return;
+    const tp = cue.type;
+    if (tp === 'intro_jingle') {
+      [392, 494, 587, 784].forEach((f, i) => playTone(f, 0.16, 'triangle', 0.18, i * 0.10));
+    } else if (tp === 'outro_jingle') {
+      [[523, 0.16, 0], [494, 0.16, 0.15], [466, 0.16, 0.30], [440, 0.42, 0.45]].forEach(([f, d, dl]) => playTone(f, d, 'triangle', 0.18, dl));
+    } else if (tp === 'weird_talk') {
+      const cnt = cue.count || 5, base = cue.pitch || 560;
+      for (let i = 0; i < cnt; i++) playTone(base + (Math.random() * 150 - 55), 0.065, 'square', 0.08, i * 0.085);
+    } else if (tp === 'narrator_talk') {
+      const cnt = cue.count || 5, base = cue.pitch || 205;
+      for (let i = 0; i < cnt; i++) playTone(base + (Math.random() * 45 - 20), 0.10, 'sawtooth', 0.10, i * 0.115);
+    } else if (tp === 'weird_yell') {
+      const b = cue.pitch || 650;
+      playSweep(b * 0.85, b * 1.25, 0.28, 'square', 0.12);
+    } else if (tp === 'time_blast') {
+      for (let i = 0; i < 6; i++) playSweep(420 + i * 150, 1380 - i * 110, 0.09, 'sawtooth', 0.14, i * 0.08);
+      playSweep(1500, 220, 0.48, 'sine', 0.18, 0.42);
+    } else if (tp === 'relax_sigh') {
+      [330, 415, 494, 659].forEach((f, i) => playTone(f, 0.32, 'sine', 0.12, i * 0.09));
+    } else if (tp === 'dino_roar') {
+      playSweep(240, 72, 0.65, 'sawtooth', 0.24);
+      playNoise(0.60, 0.22, 480, 'bandpass');
+    } else if (tp === 'whip_crack') {
+      playSweep(320, 1850, 0.16, 'triangle', 0.20);
+      playNoise(0.12, 0.28, 2800, 'highpass', 0.14);
+    } else if (tp === 'zoing') {
+      playSweep(240, 1450, 0.42, 'sawtooth', 0.18);
+      playSweep(1450, 420, 0.22, 'triangle', 0.14, 0.35);
+    } else if (tp === 'magic_poof') {
+      playNoise(0.32, 0.22, 1600, 'bandpass');
+      [660, 880, 1175, 1568].forEach((f, i) => playTone(f, 0.16, 'sine', 0.14, i * 0.06));
+    } else if (tp === 'book_fwoom') {
+      playSweep(140, 520, 0.35, 'triangle', 0.24);
+      playNoise(0.45, 0.22, 950, 'bandpass');
+    } else if (tp === 'pluck_pop') {
+      playSweep(280, 840, 0.12, 'sine', 0.22);
+    } else if (tp === 'thud') {
+      playSweep(150, 42, 0.24, 'sine', 0.26);
+      playNoise(0.15, 0.20, 280, 'lowpass');
+    } else if (tp === 'giggle') {
+      [720, 860, 780, 960].forEach((f, i) => playTone(f, 0.075, 'triangle', 0.13, i * 0.08));
+    } else if (tp === 'evil_laugh') {
+      [310, 290, 275, 320, 285, 260, 240, 220].forEach((f, i) => playTone(f, 0.085, 'sawtooth', 0.12, i * 0.105));
+    }
+  }
+
+  // =========================================================================
+  // PLAYER STATE & UI
+  // =========================================================================
+  const stageEl = document.getElementById('stage');
+  const sceneBadge = document.getElementById('sceneBadge');
+  const timeReadout = document.getElementById('timeReadout');
+  const scrubber = document.getElementById('scrubber');
+  const playOverlay = document.getElementById('playOverlay');
+  const btnPlay = document.getElementById('btnPlay');
+  const playIcon = document.getElementById('playIcon');
+  const playLabel = document.getElementById('playLabel');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnPrev = document.getElementById('btnPrev');
+  const btnNext = document.getElementById('btnNext');
+  const btnMute = document.getElementById('btnMute');
+  const speedSelect = document.getElementById('speedSelect');
+  const sceneGrid = document.getElementById('sceneGrid');
+
+  let currentTime = 0, playing = false, speed = 1.0, lastFrameTs = null;
+  let firedCues = new Set(), activeSceneIdx = -1, hasInteracted = false;
+
+  SCENES.forEach((s, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'scene-pill';
+    btn.dataset.idx = i;
+    btn.textContent = s.panelNum === null ? 'Cover' : `${s.panelNum}. ${s.title}`;
+    btn.title = s.panelNum === null ? 'Cover' : `Panel ${s.panelNum}: ${s.title}`;
+    btn.addEventListener('click', () => {
+      ensureAudio();
+      playOverlay.style.opacity = '0';
+      playOverlay.style.pointerEvents = 'none';
+      seekTo(s.start + 0.01);
+      setPlaying(true);
+    });
+    sceneGrid.appendChild(btn);
+  });
+
+  const fmtTime = sec => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+  function updateUI() {
+    const { sceneIdx, localT } = timeToScene(currentTime);
+    const s = SCENES[sceneIdx];
+    stageEl.innerHTML = renderScene(sceneIdx, localT);
+    sceneBadge.textContent = `${s.panelNum === null ? 'Cover' : 'Panel ' + s.panelNum} • ${sceneIdx + 1} / ${SCENES.length}`;
+    timeReadout.textContent = `${fmtTime(currentTime)} / ${fmtTime(TOTAL_DURATION)}`;
+    scrubber.value = Math.round((currentTime / TOTAL_DURATION) * 1000);
+    if (sceneIdx !== activeSceneIdx) {
+      activeSceneIdx = sceneIdx;
+      for (const el of sceneGrid.children) {
+        const isCur = Number(el.dataset.idx) === sceneIdx;
+        el.className = isCur ? 'scene-pill active' : 'scene-pill';
+      }
+      if (hasInteracted && window.WeirdGuyProgress) {
+        window.WeirdGuyProgress.save('12', sceneIdx, SCENES.length, currentTime >= TOTAL_DURATION - 0.1);
+      }
+    }
+  }
+
+  function seekTo(t) {
+    hasInteracted = true;
+    currentTime = clamp(t, 0, TOTAL_DURATION);
+    firedCues = new Set();
+    for (const c of AUDIO_CUES) if (c.globalT < currentTime - 0.05) firedCues.add(c.id);
+    updateUI();
+  }
+
+  function setPlaying(val) {
+    playing = val;
+    playIcon.innerHTML = playing ? '&#10074;&#10074;' : '&#9654;';
+    playLabel.textContent = playing ? 'Pause' : 'Play';
+    if (playing) {
+      hasInteracted = true;
+      ensureAudio();
+      playOverlay.style.opacity = '0';
+      playOverlay.style.pointerEvents = 'none';
+      if (currentTime >= TOTAL_DURATION - 0.05) seekTo(0);
+      lastFrameTs = performance.now();
+      requestAnimationFrame(tick);
+    }
+  }
+
+  function tick(now) {
+    if (!playing) return;
+    const dt = Math.min(0.08, (now - lastFrameTs) / 1000) * speed;
+    lastFrameTs = now;
+    currentTime = Math.min(TOTAL_DURATION, currentTime + dt);
+    for (const c of AUDIO_CUES) {
+      if (!firedCues.has(c.id) && c.globalT <= currentTime) {
+        firedCues.add(c.id);
+        triggerCue(c);
+      }
+    }
+    updateUI();
+    if (currentTime >= TOTAL_DURATION) {
+      if (window.WeirdGuyProgress) window.WeirdGuyProgress.save('12', SCENES.length - 1, SCENES.length, true);
+      setPlaying(false);
+    }
+    else requestAnimationFrame(tick);
+  }
+
+  btnPlay.addEventListener('click', () => setPlaying(!playing));
+  document.getElementById('stageContainer').addEventListener('click', () => setPlaying(!playing));
+  document.getElementById('overlayPlayBtn').addEventListener('click', (e) => { e.stopPropagation(); setPlaying(true); });
+  btnRestart.addEventListener('click', () => { seekTo(0); setPlaying(true); });
+  btnPrev.addEventListener('click', () => seekTo(SCENES[Math.max(0, activeSceneIdx - 1)].start + 0.01));
+  btnNext.addEventListener('click', () => seekTo(SCENES[Math.min(SCENES.length - 1, activeSceneIdx + 1)].start + 0.01));
+  scrubber.addEventListener('input', () => seekTo((Number(scrubber.value) / 1000) * TOTAL_DURATION));
+  speedSelect.addEventListener('change', () => { speed = Number(speedSelect.value) || 1; });
+  btnMute.addEventListener('click', () => {
+    muted = !muted;
+    btnMute.innerHTML = muted ? '&#128263; Muted' : '&#128266; Sound On';
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+    if (e.code === 'Space') { e.preventDefault(); setPlaying(!playing); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); btnPrev.click(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); btnNext.click(); }
+    else if (e.key === 'm' || e.key === 'M') { btnMute.click(); }
+  });
+
+  window.WeirdGuyVolume = {
+    id: '12',
+    number: 12,
+    title: "Let's Blast to the Past!!!",
+    edition: 'Blank Edition!!!',
+    author: 'superbear1859',
+    scenes: SCENES,
+    renderScene: renderScene
+  };
+
+  const initialScene = window.WeirdGuyProgress ? window.WeirdGuyProgress.getInitialSceneFromHash(SCENES.length) : null;
+  if (initialScene !== null && initialScene > 0) {
+    currentTime = SCENES[initialScene].start + 0.01;
+    updateUI();
+  } else {
+    currentTime = 3.2;
+    updateUI();
+    currentTime = 0;
+    scrubber.value = 0;
+    timeReadout.textContent = `0:00 / ${fmtTime(TOTAL_DURATION)}`;
+  }
+})();
+</script>
+  <script src="../../assets/print.js?v=2"></script>
+</body>
+</html>

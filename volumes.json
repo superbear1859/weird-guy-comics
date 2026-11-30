@@ -147,6 +147,19 @@
       "badgeColor": "#818CF8",
       "coverAccent": "#4F46E5",
       "coverTag": "Vol. 11"
+    },
+    {
+      "id": "12",
+      "number": 12,
+      "title": "Let's Blast to the Past!!!",
+      "edition": "Blank Edition!!!",
+      "description": "Blasted back in time by a Past Blaster, the Weird Guy runs into a Foldingchairtailosaurus, a giant half-blank Dinosaur Book, an Appleasaurus, and a SpikeVR34Losaurus!",
+      "panels": 16,
+      "duration": "1:00",
+      "path": "volumes/12/",
+      "badgeColor": "#A3E635",
+      "coverAccent": "#4D7C0F",
+      "coverTag": "Vol. 12"
     }
   ]
 }
