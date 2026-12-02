@@ -398,7 +398,7 @@
             break;
           }
 
-          case 3: { // PANEL 3 — "pfffttt!!!" + buried under giant poop horizon + "mfff!!!" & "I'm under the poop"
+          case 3: { // PANEL 3 — "pfffttt!!!" + buried under giant poop horizon + "mmfff!!!" & "I'm under the poop"
             const sfxS = easeOutBack(invLerp(0.08, 0.50, t));
             const riseY = lerp(630, 505, easeOutCubic(invLerp(0.05, 0.95, t)));
             const b1 = easeOutBack(invLerp(1.05, 1.48, t));
@@ -414,10 +414,10 @@
             }
             out += poopHorizon({ horizonY: riseY, domeX: 325, domeRx: 158, domeRy: 95, t, stinkCount: 3 });
             out += speechBubble({
-              cx: 132, cy: 405, rx: 76, ry: 48,
+              cx: 128, cy: 405, rx: 86, ry: 48,
               tailX: 192, tailY: 478,
-              lines: ['mfff!!!'],
-              fontSize: 28, scale: b1, fill: '#FFFFFF'
+              lines: ['mmfff!!!'],
+              fontSize: 27, scale: b1, fill: '#FFFFFF'
             });
             out += speechBubble({
               cx: 315, cy: 295, rx: 128, ry: 88,
