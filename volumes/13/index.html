@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Weird Guy #13: Will He Poop???!!! — Animated Comic by superbear1859</title>
+  <link rel="stylesheet" href="../../assets/reader.css?v=2" />
+</head>
+<body>
+  <div class="wrap">
+    <nav id="seriesNav" class="series-nav" aria-label="Series navigation"></nav>
+
+    <div class="topbar">
+      <div>
+        <div class="title-row">
+          <span class="badge-num" style="background: #F59E0B;">#13</span>
+          <h1>The Weird Guy: Will He Poop???!!!</h1>
+        </div>
+        <div class="subtitle">Blank Edition!!! &bull; By superbear1859 &bull; Animated Comic with Cartoon SFX</div>
+      </div>
+      <div class="meta-row">
+        <span id="sceneBadge" class="pill-badge">Cover &bull; 1 / 16</span>
+        <span id="timeReadout" class="time-txt">0:00 / 1:01</span>
+      </div>
+    </div>
+
+    <div class="card stage-wrap">
+      <div class="comic-stage-shell" id="stageContainer" title="Click to Play / Pause">
+        <div id="stage" style="width:100%;height:100%;"></div>
+        <div id="playOverlay">
+          <button id="overlayPlayBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            Watch Animated Comic #13 (with Sound!)
+          </button>
+          <span class="overlay-hint">Click anywhere or press Space</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input id="scrubber" type="range" min="0" max="1000" value="0" step="1" aria-label="Animation timeline" />
+        <div class="btn-bar">
+          <div class="btn-group">
+            <button id="btnPlay" class="btn-primary"><span id="playIcon">&#9654;</span><span id="playLabel">Play</span></button>
+            <button id="btnRestart" class="btn-sec" title="Restart from Cover">&#8634; Restart</button>
+            <button id="btnPrev" class="btn-sec" title="Previous Panel (Left Arrow)">&#9664; Prev</button>
+            <button id="btnNext" class="btn-sec" title="Next Panel (Right Arrow)">Next &#9654;</button>
+          </div>
+          <div class="btn-group">
+            <label class="speed-lbl">Speed
+              <select id="speedSelect">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+              </select>
+            </label>
+            <button id="btnMute" class="btn-sec" title="Toggle Sound Effects (M)">&#128266; Sound On</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid-head">
+        <span>Jump to Panel</span>
+        <span>Shortcuts: Space (Play) &bull; &larr;/&rarr; (Panels) &bull; M (Mute)</span>
+      </div>
+      <div id="sceneGrid"></div>
+    </div>
+
+    <div id="bottomVolNav" class="bottom-vol-nav"></div>
+  </div>
+
+  <script src="../../assets/nav.js?v=3" data-volume-id="13"></script>
+  <script src="../../assets/comic-kit.js?v=1"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const K = window.WeirdGuyKit;
+      const {
+        INK, PAPER, FONT, clamp, lerp, invLerp, easeOutCubic, easeInOutCubic, easeOutBack, easeOutBounce,
+        esc, svgText, svgMultiText, speechBubble, wrapPanel,
+        weirdGuy, poopPile, stinkLines, poofCloud
+      } = K;
+
+      const VOLUME_ID = '13';
+      const PAPER_STYLE = 'blank';
+
+      const SCENES = [
+        { id: 'cover',   panelNum: null, title: 'Cover',                  duration: 3.8 },
+        { id: 'panel1',  panelNum: 1,    title: "I'm Pooping!!!",         duration: 3.7 },
+        { id: 'panel2',  panelNum: 2,    title: 'Help!!!',                duration: 3.6 },
+        { id: 'panel3',  panelNum: 3,    title: 'Under the Poop',         duration: 3.8 },
+        { id: 'panel4',  panelNum: 4,    title: 'Chomp!!!!',              duration: 3.6 },
+        { id: 'panel5',  panelNum: 5,    title: 'I Am Poop!!!',           duration: 3.5 },
+        { id: 'panel6',  panelNum: 6,    title: 'No One Bothers Me',      duration: 3.5 },
+        { id: 'panel7',  panelNum: 7,    title: 'Tiny Blaster!',          duration: 3.9 },
+        { id: 'panel8',  panelNum: 8,    title: 'Magic Spell Poof!',      duration: 4.0 },
+        { id: 'panel9',  panelNum: 9,    title: 'Book of Acronyms',       duration: 3.6 },
+        { id: 'panel10', panelNum: 10,   title: 'HOMEWORK & MATH!',       duration: 4.6 },
+        { id: 'panel11', panelNum: 11,   title: 'EDUCATION & THE END!',   duration: 4.8 },
+        { id: 'panel12', panelNum: 12,   title: 'Laughs Turn Human!',     duration: 3.9 },
+        { id: 'panel13', panelNum: 13,   title: 'Human Again!!!',         duration: 3.3 },
+        { id: 'panel14', panelNum: 14,   title: 'Fly! Zoing!!!',          duration: 3.6 },
+        { id: 'panel15', panelNum: 15,   title: 'The End / Bonk!!!',      duration: 3.8 }
+      ];
+
+      const AUDIO_CUES = [
+        { sceneIdx: 0,  localT: 0.08, type: 'intro_jingle' },
+        { sceneIdx: 0,  localT: 1.30, type: 'weird_talk', count: 3, pitch: 580 },
+        { sceneIdx: 1,  localT: 0.15, type: 'weird_talk', count: 4, pitch: 590 },
+        { sceneIdx: 1,  localT: 0.72, type: 'fart_pfft', dur: 0.45 },
+        { sceneIdx: 1,  localT: 1.45, type: 'poop_horn' },
+        { sceneIdx: 2,  localT: 0.12, type: 'fart_pfft', dur: 0.65 },
+        { sceneIdx: 2,  localT: 1.05, type: 'weird_yell', pitch: 660 },
+        { sceneIdx: 3,  localT: 0.12, type: 'fart_pfft', dur: 0.85 },
+        { sceneIdx: 3,  localT: 1.15, type: 'weird_talk', count: 2, pitch: 380 },
+        { sceneIdx: 3,  localT: 1.75, type: 'weird_talk', count: 5, pitch: 430 },
+        { sceneIdx: 4,  localT: 0.18, type: 'chomp' },
+        { sceneIdx: 4,  localT: 1.05, type: 'weird_yell', pitch: 680 },
+        { sceneIdx: 5,  localT: 0.18, type: 'poop_horn' },
+        { sceneIdx: 5,  localT: 0.95, type: 'weird_yell', pitch: 650 },
+        { sceneIdx: 6,  localT: 0.25, type: 'relax_sigh' },
+        { sceneIdx: 6,  localT: 1.05, type: 'weird_talk', count: 6, pitch: 540 },
+        { sceneIdx: 7,  localT: 0.15, type: 'weird_yell', pitch: 650 },
+        { sceneIdx: 7,  localT: 0.80, type: 'zap_shrink' },
+        { sceneIdx: 8,  localT: 0.10, type: 'narrator_talk', count: 8, pitch: 210 },
+        { sceneIdx: 8,  localT: 1.35, type: 'magic_poof' },
+        { sceneIdx: 8,  localT: 2.05, type: 'weird_talk', count: 3, pitch: 780 },
+        { sceneIdx: 9,  localT: 0.18, type: 'book_fwoom' },
+        { sceneIdx: 9,  localT: 1.25, type: 'weird_talk', count: 3, pitch: 760 },
+        { sceneIdx: 10, localT: 0.18, type: 'book_fwoom' },
+        { sceneIdx: 10, localT: 1.60, type: 'giggle' },
+        { sceneIdx: 10, localT: 2.30, type: 'zap_grow' },
+        { sceneIdx: 11, localT: 0.18, type: 'book_fwoom' },
+        { sceneIdx: 11, localT: 1.75, type: 'giggle' },
+        { sceneIdx: 11, localT: 2.45, type: 'zap_grow' },
+        { sceneIdx: 12, localT: 0.10, type: 'narrator_talk', count: 6, pitch: 215 },
+        { sceneIdx: 12, localT: 0.95, type: 'magic_poof' },
+        { sceneIdx: 12, localT: 1.40, type: 'pop_human' },
+        { sceneIdx: 12, localT: 1.85, type: 'giggle' },
+        { sceneIdx: 13, localT: 0.25, type: 'ding' },
+        { sceneIdx: 13, localT: 0.70, type: 'weird_talk', count: 5, pitch: 600 },
+        { sceneIdx: 14, localT: 0.12, type: 'narrator_talk', count: 3, pitch: 225 },
+        { sceneIdx: 14, localT: 0.55, type: 'zoing' },
+        { sceneIdx: 14, localT: 1.20, type: 'weird_yell', pitch: 670 },
+        { sceneIdx: 15, localT: 0.15, type: 'outro_jingle' },
+        { sceneIdx: 15, localT: 1.35, type: 'bonk' },
+        { sceneIdx: 15, localT: 1.85, type: 'weird_talk', count: 2, pitch: 520 }
+      ];
+
+      function customSfx(cue, audio) {
+        if (cue.type === 'fart_pfft') {
+          const d = cue.dur || 0.55;
+          audio.playSweep(145, 72, d, 'sawtooth', 0.20);
+          audio.playNoise(d * 0.9, 0.22, 520, 'bandpass');
+          audio.playSweep(98, 56, d * 0.6, 'square', 0.11, d * 0.25);
+          return true;
+        }
+        if (cue.type === 'chomp') {
+          audio.playNoise(0.11, 0.28, 1200, 'bandpass', 0);
+          audio.playSweep(320, 110, 0.12, 'square', 0.20, 0);
+          audio.playNoise(0.12, 0.26, 950, 'bandpass', 0.16);
+          audio.playSweep(280, 95, 0.12, 'square', 0.18, 0.16);
+          return true;
+        }
+        if (cue.type === 'bonk') {
+          audio.playSweep(420, 115, 0.16, 'triangle', 0.28);
+          audio.playSweep(190, 62, 0.22, 'sine', 0.26, 0.04);
+          audio.playNoise(0.09, 0.18, 700, 'lowpass');
+          return true;
+        }
+        return false;
+      }
+
+      // =====================================================================
+      // VOLUME-SPECIFIC PROPS (Poop Horizon, Tiny Blaster, Book of Acronyms)
+      // =====================================================================
+
+      // Giant poop sea horizon + dome mound on top (Panels 3–7)
+      function poopHorizon({ horizonY = 470, domeX = 290, domeRx = 148, domeRy = 104, swirlScale = 1, stinkCount = 3, t = 0 }) {
+        const wobble = Math.sin(t * 4.5) * 3;
+        return `<g>
+          ${stinkLines({ x: domeX, y: horizonY - domeRy - 36 * swirlScale, count: stinkCount, spread: domeRx * 0.72, height: 105, t })}
+          <!-- Giant dome mound -->
+          <path d="M ${(domeX - domeRx).toFixed(1)} ${(horizonY + 12).toFixed(1)} C ${(domeX - domeRx * 0.96).toFixed(1)} ${(horizonY - domeRy * 1.25).toFixed(1)}, ${(domeX + domeRx * 0.96).toFixed(1)} ${(horizonY - domeRy * 1.25).toFixed(1)}, ${(domeX + domeRx).toFixed(1)} ${(horizonY + 12).toFixed(1)} Z"
+                fill="#A16207" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>
+          <!-- Swirl tip on top -->
+          <g transform="translate(${domeX.toFixed(1)} ${(horizonY - domeRy * 0.95).toFixed(1)}) scale(${swirlScale.toFixed(2)})">
+            <path d="M -32 10 C -34 -22, -8 -36, 8 -36 C 26 -36, 40 -50, 48 -60 C 32 -32, 16 -24, 24 -8 C 30 4, 26 14, 18 16 Z"
+                  fill="#B45309" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
+          </g>
+          <!-- Massive horizon sea of poop filling the bottom -->
+          <path d="M 8 ${(horizonY + 28 + wobble).toFixed(1)} Q 300 ${(horizonY - 38 + wobble).toFixed(1)} 592 ${(horizonY + 26 + wobble).toFixed(1)} L 592 840 L 8 840 Z"
+                fill="#92400E" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>
+          <!-- Subtle wavy texture lines -->
+          <path d="M 55 ${(horizonY + 85).toFixed(1)} Q 165 ${(horizonY + 62).toFixed(1)} 275 ${(horizonY + 85).toFixed(1)}" fill="none" stroke="#78350F" stroke-width="3.2" stroke-linecap="round" opacity="0.55"/>
+          <path d="M 325 ${(horizonY + 115).toFixed(1)} Q 430 ${(horizonY + 95).toFixed(1)} 535 ${(horizonY + 118).toFixed(1)}" fill="none" stroke="#78350F" stroke-width="3.2" stroke-linecap="round" opacity="0.55"/>
+        </g>`;
+      }
+
+      // Panel 7: Double-emitter "Tiny blaster" matching the hand-drawn boxy finned device!
+      function tinyBlaster({ x = 305, y = 525, scale = 1, zapping = true, t = 0 }) {
+        const jit = zapping ? Math.sin(t * 58) * 3.5 : 0;
+        let sparkSvg = '';
+        if (zapping) {
+          const d1 = `M -72 0 L -50 ${(-26 + Math.sin(t * 45) * 6).toFixed(1)} L -25 ${(26 + Math.cos(t * 42) * 6).toFixed(1)} L 0 ${(-28 + Math.sin(t * 48) * 6).toFixed(1)} L 25 ${(24 + Math.cos(t * 44) * 6).toFixed(1)} L 50 ${(-22 + Math.sin(t * 50) * 6).toFixed(1)} L 72 0`;
+          const d2 = `M -72 10 L -46 ${(22 + Math.cos(t * 40) * 5).toFixed(1)} L -18 ${(-18 + Math.sin(t * 46) * 5).toFixed(1)} L 12 ${(22 + Math.cos(t * 42) * 5).toFixed(1)} L 44 ${(-18 + Math.sin(t * 44) * 5).toFixed(1)} L 72 10`;
+          sparkSvg = `<g>
+            <path d="${d1}" fill="none" stroke="#38BDF8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>
+            <path d="${d1}" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="${d2}" fill="none" stroke="#FDE047" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>
+          </g>`;
+        }
+        return `<g transform="translate(${(x + jit).toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})">
+          <!-- Outer metal frame -->
+          <rect x="-138" y="-92" width="276" height="196" rx="14" fill="#E2E8F0" stroke="${INK}" stroke-width="4"/>
+          <!-- Side angled fins -->
+          <polygon points="-138,-82 -192,-76 -184,-14 -138,-22" fill="#94A3B8" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+          <polygon points="-138,16 -192,24 -184,96 -138,88" fill="#94A3B8" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+          <polygon points="138,-82 192,-76 184,-14 138,-22" fill="#94A3B8" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+          <polygon points="138,16 192,24 184,96 138,88" fill="#94A3B8" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+          <!-- Inner energy chamber -->
+          <rect x="-126" y="-44" width="252" height="108" rx="8" fill="#0F172A" stroke="${INK}" stroke-width="3.4"/>
+          <!-- Left & right cylindrical barrels -->
+          <rect x="-128" y="-26" width="60" height="58" rx="6" fill="#CBD5E1" stroke="${INK}" stroke-width="3.4"/>
+          <ellipse cx="-68" cy="3" rx="12" ry="27" fill="#38BDF8" stroke="${INK}" stroke-width="3.2"/>
+          <rect x="68" y="-26" width="60" height="58" rx="6" fill="#CBD5E1" stroke="${INK}" stroke-width="3.4"/>
+          <ellipse cx="68" cy="3" rx="12" ry="27" fill="#38BDF8" stroke="${INK}" stroke-width="3.2"/>
+          ${sparkSvg}
+          <!-- Top label plate -->
+          <rect x="-118" y="-84" width="236" height="36" rx="8" fill="#FEF9C3" stroke="${INK}" stroke-width="3"/>
+          ${svgText(0, -58, 'Tiny blaster', { size: 28, fill: '#0369A1' })}
+          <!-- Bottom indicator bar -->
+          <rect x="-102" y="74" width="204" height="18" rx="6" fill="#38BDF8" stroke="${INK}" stroke-width="2.6" opacity="0.9"/>
+        </g>`;
+      }
+
+      // Open V-shaped "The Book of Acronyms" (Panels 9, 10, 11)
+      function acronymBook({
+        x = 240, y = 450, scale = 1,
+        leftW = 148, rightW = 195, height = 310,
+        leftLines = [], rightLines = [],
+        leftSize = 24, rightSize = 24,
+        leftLineH = 29, rightLineH = 30,
+        highlightInitials = false,
+        leftAccent = '#DC2626', rightAccent = '#2563EB',
+        pageFill = '#FFFBEB',
+        opacity = 1
+      }) {
+        if (opacity <= 0.005 || scale <= 0.01) return '';
+        const spineTop = -height * 0.34;
+        const spineBot = height * 0.56;
+        const lTopX = -leftW, lTopY = -height * 0.54;
+        const lBotX = -leftW + 10, lBotY = height * 0.36;
+        const rTopX = rightW, rTopY = -height * 0.58;
+        const rBotX = rightW - 10, rBotY = height * 0.34;
+
+        const renderAcronymLines = (lines, xPos, startY, size, lineH, accent) => {
+          return lines.map((line, i) => {
+            if (!line) return '';
+            const ly = startY + i * lineH;
+            if (!highlightInitials) {
+              return svgText(xPos, ly, line, { size, fill: INK, anchor: 'start' });
+            }
+            const first = esc(line.charAt(0));
+            const rest = esc(line.slice(1));
+            return `<text x="${xPos.toFixed(1)}" y="${ly.toFixed(1)}" font-family="${FONT}" font-size="${size}" font-weight="800" text-anchor="start"><tspan fill="${accent}" font-size="${(size * 1.14).toFixed(1)}">${first}</tspan><tspan fill="${INK}">${rest}</tspan></text>`;
+          }).join('');
+        };
+
+        const leftStartY = -((leftLines.length - 1) * leftLineH) / 2 + 12;
+        const rightStartY = -((rightLines.length - 1) * rightLineH) / 2 + 10;
+
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="${opacity.toFixed(3)}">
+          <!-- Book back cover edge -->
+          <polygon points="${(lTopX - 8).toFixed(1)},${(lTopY + 8).toFixed(1)} 0,${(spineTop + 10).toFixed(1)} ${(rTopX + 8).toFixed(1)},${(rTopY + 8).toFixed(1)} ${(rBotX + 8).toFixed(1)},${(rBotY + 12).toFixed(1)} 0,${(spineBot + 10).toFixed(1)} ${(lBotX - 8).toFixed(1)},${(lBotY + 12).toFixed(1)}"
+                   fill="#92400E" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+          <!-- Left page -->
+          <polygon points="${lTopX.toFixed(1)},${lTopY.toFixed(1)} 0,${spineTop.toFixed(1)} 0,${spineBot.toFixed(1)} ${lBotX.toFixed(1)},${lBotY.toFixed(1)}"
+                   fill="${pageFill}" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+          <!-- Right page -->
+          <polygon points="0,${spineTop.toFixed(1)} ${rTopX.toFixed(1)},${rTopY.toFixed(1)} ${rBotX.toFixed(1)},${rBotY.toFixed(1)} 0,${spineBot.toFixed(1)}"
+                   fill="#FFFFFF" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>
+          <!-- Spine crease -->
+          <line x1="0" y1="${spineTop.toFixed(1)}" x2="0" y2="${spineBot.toFixed(1)}" stroke="${INK}" stroke-width="3.8"/>
+          <!-- Text on left & right pages -->
+          <g transform="skewY(8)">
+            ${renderAcronymLines(leftLines, -leftW + 18, leftStartY, leftSize, leftLineH, leftAccent)}
+          </g>
+          <g transform="skewY(-7)">
+            ${renderAcronymLines(rightLines, 16, rightStartY, rightSize, rightLineH, rightAccent)}
+          </g>
+        </g>`;
+      }
+
+      // =====================================================================
+      // DETERMINISTIC SCENE RENDERER (Cover + Panels 1–15)
+      // =====================================================================
+      function renderScene(sceneIdx, localT) {
+        const s = SCENES[sceneIdx];
+        const t = clamp(localT, 0, s.duration);
+        let out = '', shakeX = 0, shakeY = 0, bg = PAPER;
+
+        switch (sceneIdx) {
+          case 0: { // COVER — "#13 Blank edition!!! The weird guy: Will He Poop???!!!" + "IDK!!!"
+            const bS = easeOutBack(invLerp(0.05, 0.45, t));
+            const tOp = invLerp(0.18, 0.55, t);
+            const gY = lerp(700, 565, easeOutBack(invLerp(0.4, 1.0, t))) + Math.sin(t * 5) * 3;
+            const bubS = easeOutBack(invLerp(1.25, 1.75, t));
+            const aOp = invLerp(2.05, 2.55, t);
+
+            out += `<circle cx="250" cy="555" r="142" fill="#FEF3C7" opacity="0.72"/>`;
+            out += `<g transform="translate(76 68) scale(${bS.toFixed(3)})"><circle cx="0" cy="0" r="36" fill="#F59E0B" stroke="${INK}" stroke-width="3.6"/>${svgText(0, 11, '#13', { size: 30 })}</g>`;
+            out += `<g transform="translate(338 68) scale(${bS.toFixed(3)})"><ellipse cx="0" cy="0" rx="176" ry="33" fill="#FEF3C7" stroke="${INK}" stroke-width="3.4"/>${svgText(0, 10, 'Blank edition!!!', { size: 28 })}</g>`;
+            out += `<g opacity="${tOp.toFixed(3)}">
+              ${svgText(300, 178, 'The weird guy:', { size: 54 })}
+              ${svgMultiText(300, 260, ['Will He', 'Poop???!!!'], { size: 50, lineHeight: 56, fill: '#B45309' })}
+            </g>`;
+            out += weirdGuy({ x: 245, y: gY, scale: 1.2, eyes: 'angry', mouth: 'open', t });
+            out += speechBubble({
+              cx: 448, cy: 430, rx: 100, ry: 66,
+              tailX: 310, tailY: 495,
+              lines: ['IDK!!!'],
+              fontSize: 42, scale: bubS, fill: '#FEF9C3', textColor: '#B45309'
+            });
+            out += `<g opacity="${aOp.toFixed(3)}">${svgText(300, 782, 'By: superbear1859', { size: 30, rot: -1.5 })}</g>`;
+            break;
+          }
+
+          case 1: { // PANEL 1 — "I'm pooping!!!" + "pffft!!!" + two flying steaming poops!
+            const bubS = easeOutBack(invLerp(0.12, 0.55, t));
+            const sfxS = easeOutBack(invLerp(0.65, 1.05, t));
+            const p1 = easeOutCubic(invLerp(0.70, 1.45, t));
+            const p2 = easeOutCubic(invLerp(1.30, 2.05, t));
+            if (t > 0.7 && t < 1.9) {
+              shakeX = Math.sin(t * 50) * 4;
+              shakeY = Math.cos(t * 46) * 3;
+            }
+            out += weirdGuy({ x: 215, y: 455, scale: 1.22, rot: -5, eyes: 'angry', mouth: 'yell', arms: 'out', t });
+            out += speechBubble({
+              cx: 225, cy: 175, rx: 145, ry: 72,
+              tailX: 220, tailY: 325,
+              lines: ["I'm", 'pooping!!!'],
+              fontSize: 36, scale: bubS, fill: '#FFFFFF'
+            });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(455 245) rotate(-18) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'pffft!!!', { size: 64, fill: '#92400E', stroke: '#FEF3C7', strokeWidth: 7 })}
+              </g>`;
+            }
+            if (p1 > 0.01) {
+              const x1 = lerp(255, 390, p1), y1 = lerp(495, 565, p1);
+              out += `<g stroke="${INK}" stroke-width="3.2" stroke-linecap="round" opacity="0.7">
+                <line x1="${(x1 - 75).toFixed(1)}" y1="${(y1 - 35).toFixed(1)}" x2="${(x1 - 40).toFixed(1)}" y2="${(y1 - 16).toFixed(1)}"/>
+                <line x1="${(x1 - 80).toFixed(1)}" y1="${(y1 - 15).toFixed(1)}" x2="${(x1 - 48).toFixed(1)}" y2="${(y1 + 2).toFixed(1)}"/>
+              </g>`;
+              out += poopPile({ x: x1, y: y1, scale: 0.72 * p1, t, stinkCount: 2, stinkHeight: 75 });
+            }
+            if (p2 > 0.01) {
+              const x2 = lerp(275, 480, p2), y2 = lerp(555, 705, p2);
+              out += `<g stroke="${INK}" stroke-width="3.2" stroke-linecap="round" opacity="0.7">
+                <line x1="${(x2 - 70).toFixed(1)}" y1="${(y2 - 32).toFixed(1)}" x2="${(x2 - 38).toFixed(1)}" y2="${(y2 - 14).toFixed(1)}"/>
+              </g>`;
+              out += poopPile({ x: x2, y: y2, scale: 0.66 * p2, t, stinkCount: 2, stinkHeight: 70 });
+            }
+            break;
+          }
+
+          case 2: { // PANEL 2 — Huge "pfttt!!!" + Weird Guy surrounded by rising poop mounds yelling "Help!!!"
+            const sfxS = easeOutBack(invLerp(0.08, 0.50, t));
+            const rise = easeOutCubic(invLerp(0.15, 1.45, t));
+            const bubS = easeOutBack(invLerp(0.95, 1.40, t));
+            if (t < 1.3) {
+              shakeX = Math.sin(t * 48) * 5;
+              shakeY = Math.cos(t * 44) * 4;
+            }
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(300 180) rotate(-12) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'pfttt!!!', { size: 96, fill: '#92400E', stroke: '#FEF3C7', strokeWidth: 8 })}
+              </g>`;
+            }
+            // Weird Guy sinking amidst the rising mounds
+            out += weirdGuy({ x: 258, y: lerp(600, 650, rise), scale: 1.05, eyes: 'angry', mouth: 'yell', arms: 'up', t });
+            // Rising mounds of poop all around him
+            const dy = lerp(240, 0, rise);
+            out += `<g transform="translate(0 ${dy.toFixed(1)})">
+              ${poopPile({ x: 110, y: 745, scale: 1.55, t, stinkCount: 3, stinkHeight: 115 })}
+              ${poopPile({ x: 475, y: 740, scale: 1.65, t, stinkCount: 3, stinkHeight: 120 })}
+              ${poopPile({ x: 300, y: 790, scale: 1.85, t, stinkCount: 3, stinkHeight: 110 })}
+            </g>`;
+            out += speechBubble({
+              cx: 315, cy: 410, rx: 112, ry: 66,
+              tailX: 268, tailY: 545,
+              lines: ['Help!!!'],
+              fontSize: 42, scale: bubS, fill: '#FEF2F2', textColor: '#DC2626', spiky: true
+            });
+            break;
+          }
+
+          case 3: { // PANEL 3 — "pfffttt!!!" + buried under giant poop horizon + "mfff!!!" & "I'm under the poop"
+            const sfxS = easeOutBack(invLerp(0.08, 0.50, t));
+            const riseY = lerp(630, 505, easeOutCubic(invLerp(0.05, 0.95, t)));
+            const b1 = easeOutBack(invLerp(1.05, 1.48, t));
+            const b2 = easeOutBack(invLerp(1.65, 2.15, t));
+            if (t < 0.9) {
+              shakeX = Math.sin(t * 45) * 4;
+              shakeY = Math.cos(t * 40) * 4;
+            }
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(300 132) rotate(-7) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'pfffttt!!!', { size: 84, fill: '#92400E', stroke: '#FEF3C7', strokeWidth: 8 })}
+              </g>`;
+            }
+            out += poopHorizon({ horizonY: riseY, domeX: 325, domeRx: 158, domeRy: 95, t, stinkCount: 3 });
+            out += speechBubble({
+              cx: 132, cy: 405, rx: 76, ry: 48,
+              tailX: 192, tailY: 478,
+              lines: ['mfff!!!'],
+              fontSize: 28, scale: b1, fill: '#FFFFFF'
+            });
+            out += speechBubble({
+              cx: 315, cy: 295, rx: 128, ry: 88,
+              tailX: 292, tailY: 432,
+              lines: ["I'm", 'under', 'the poop'],
+              fontSize: 32, lineHeight: 38, scale: b2, fill: '#FEF9C3'
+            });
+            break;
+          }
+
+          case 4: { // PANEL 4 — Huge "Chomp!!!!" + buried poop horizon + "Nooo!! I ate some!!!"
+            const chompS = easeOutBack(invLerp(0.10, 0.55, t));
+            const bubS = easeOutBack(invLerp(0.95, 1.45, t));
+            const wobble = t > 0.15 && t < 0.75 ? Math.sin(t * 56) * 8 : 0;
+            shakeX = wobble;
+            out += poopHorizon({ horizonY: 455, domeX: 245, domeRx: 122, domeRy: 118, t, stinkCount: 2 });
+            if (chompS > 0.01) {
+              out += `<g transform="translate(300 140) rotate(-4) scale(${chompS.toFixed(3)})">
+                ${svgText(0, 0, 'Chomp!!!!', { size: 92, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 9 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 432, cy: 315, rx: 128, ry: 88,
+              tailX: 322, tailY: 392,
+              lines: ['Nooo!!', 'I ate', 'some!!!'],
+              fontSize: 34, lineHeight: 40, scale: bubS, fill: '#FEF2F2', textColor: '#B91C1C', spiky: true
+            });
+            break;
+          }
+
+          case 5: { // PANEL 5 — Huge steaming poop dome on top of horizon + "Nooo!! I am poop!!!"
+            const grow = lerp(0.85, 1.15, easeOutBack(invLerp(0.10, 0.75, t)));
+            const bubS = easeOutBack(invLerp(0.85, 1.35, t));
+            out += poopHorizon({ horizonY: 365, domeX: 255, domeRx: 162 * grow, domeRy: 128 * grow, swirlScale: 1.15, t, stinkCount: 4 });
+            out += speechBubble({
+              cx: 445, cy: 175, rx: 126, ry: 90,
+              tailX: 362, tailY: 278,
+              lines: ['Nooo!!', 'I am', 'poop!!!'],
+              fontSize: 34, lineHeight: 40, scale: bubS, fill: '#FEF2F2', textColor: '#92400E', spiky: true
+            });
+            break;
+          }
+
+          case 6: { // PANEL 6 — Calm steaming poop dome + "at least no one bothers me!!!"
+            const bubS = easeOutBack(invLerp(0.75, 1.30, t));
+            out += poopHorizon({ horizonY: 345, domeX: 230, domeRx: 138, domeRy: 102, swirlScale: 1.0, t, stinkCount: 3 });
+            out += speechBubble({
+              cx: 438, cy: 190, rx: 134, ry: 96,
+              tailX: 344, tailY: 282,
+              lines: ['At least', 'no one', 'bothers', 'me!!!'],
+              fontSize: 30, lineHeight: 35, scale: bubS, fill: '#F0FDF4', textColor: '#166534'
+            });
+            break;
+          }
+
+          case 7: { // PANEL 7 — "Not again!!!" + "Blast!!!" + Tiny Blaster zapping!
+            const bubS = easeOutBack(invLerp(0.10, 0.50, t));
+            const blastS = easeOutBack(invLerp(0.65, 1.05, t));
+            const gunS = easeOutBack(invLerp(0.45, 0.95, t));
+            const shrink = lerp(1.0, 0.55, easeInOutCubic(invLerp(0.85, 2.2, t)));
+            if (t > 0.75 && t < 2.2) {
+              shakeX = Math.sin(t * 58) * 5;
+              shakeY = Math.cos(t * 52) * 4;
+            }
+            out += poopHorizon({ horizonY: 290, domeX: 255, domeRx: 130 * shrink, domeRy: 92 * shrink, swirlScale: shrink, t, stinkCount: 3 });
+            out += speechBubble({
+              cx: 458, cy: 130, rx: 108, ry: 68,
+              tailX: 352, tailY: 215,
+              lines: ['Not', 'again!!!'],
+              fontSize: 34, lineHeight: 38, scale: bubS, fill: '#FEF2F2', textColor: '#B91C1C'
+            });
+            if (blastS > 0.01) {
+              out += `<g transform="translate(300 375) rotate(-5) scale(${blastS.toFixed(3)})">
+                ${svgText(0, 0, 'Blast!!!', { size: 78, fill: '#FDE047', stroke: INK, strokeWidth: 8 })}
+              </g>`;
+            }
+            if (gunS > 0.01) {
+              out += tinyBlaster({ x: 300, y: 558, scale: 1.05 * gunS, zapping: t > 0.75, t });
+            }
+            break;
+          }
+
+          case 8: { // PANEL 8 — Narrator: "Maybe this will cheer you up!!! pooooooo poo poo / This is a magic spell" + "poof!!!" + tiny poop "Aw man!!!"
+            const capOp = invLerp(0.08, 0.48, t);
+            const spellOp = invLerp(0.55, 1.05, t);
+            const poofS = easeOutBack(invLerp(1.25, 1.75, t));
+            const bubS = easeOutBack(invLerp(1.95, 2.40, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgMultiText(300, 108, ['Maybe this will', 'cheer you up!!!'], { size: 42, lineHeight: 50, fill: '#2563EB' })}
+            </g>`;
+            out += `<g opacity="${spellOp.toFixed(3)}">
+              ${svgText(300, 224, 'pooooooo poo poo', { size: 38, fill: '#7C3AED' })}
+              ${svgText(300, 286, 'This is a magic spell', { size: 38, fill: '#2563EB' })}
+            </g>`;
+            out += poofCloud({ x: 205, y: 505, scale: 1.28 * poofS, label: 'poof!!!', fill: '#F3E8FF', textColor: '#7C3AED', fontSize: 46 });
+            // Tiny shrunk poop Weird Guy on the right
+            out += poopPile({ x: 432, y: 525, scale: 0.34, t, stinkCount: 2, stinkHeight: 55 });
+            out += speechBubble({
+              cx: 438, cy: 660, rx: 108, ry: 66,
+              tailX: 432, tailY: 560,
+              lines: ['Aw', 'man!!!'],
+              fontSize: 34, lineHeight: 38, scale: bubS, fill: '#FEF9C3'
+            });
+            break;
+          }
+
+          case 9: { // PANEL 9 — "The Book of Acronyms" floats in + tiny poop says "Okay???"
+            const bookS = easeOutBack(invLerp(0.12, 0.72, t));
+            const bob = Math.sin(t * 4) * 5;
+            const bubS = easeOutBack(invLerp(1.15, 1.65, t));
+            out += acronymBook({
+              x: 208, y: 470 + bob, scale: 0.92 * bookS,
+              leftW: 112, rightW: 112, height: 280,
+              leftLines: ['The', 'of', 'Acro-'],
+              rightLines: ['Book', '', 'nyms'],
+              leftSize: 34, rightSize: 34, leftLineH: 48, rightLineH: 48,
+              pageFill: '#FEF3C7'
+            });
+            out += poopPile({ x: 438, y: 472, scale: 0.34, t, stinkCount: 2, stinkHeight: 55 });
+            out += speechBubble({
+              cx: 446, cy: 612, rx: 108, ry: 66,
+              tailX: 438, tailY: 505,
+              lines: ['Okay???'],
+              fontSize: 34, scale: bubS, fill: '#FFFFFF'
+            });
+            break;
+          }
+
+          case 10: { // PANEL 10 — Huge Book of Acronyms: HOMEWORK & MATH + tiny poop laughs "Ha ha!!!" & "Grow!!!"
+            const bookS = easeOutBack(invLerp(0.08, 0.58, t));
+            const laughS = easeOutBack(invLerp(1.45, 1.95, t));
+            const growP = easeOutBack(invLerp(2.15, 3.0, t));
+            const poopScale = lerp(0.38, 0.84, clamp(growP));
+            out += acronymBook({
+              x: 215, y: 425, scale: 0.96 * bookS,
+              leftW: 158, rightW: 185, height: 390,
+              leftLines: ['Half', 'Of', 'My', 'Energy', 'Wasted', 'On', 'Random', 'Knowledge'],
+              rightLines: ['Making', 'Addition/', '  Algebra', 'Too', 'Hard/', '  Hopeless'],
+              leftSize: 22, rightSize: 24, leftLineH: 31, rightLineH: 34,
+              highlightInitials: true,
+              leftAccent: '#DC2626', rightAccent: '#2563EB'
+            });
+            // Subtle acronym legend pills at top so viewers spot HOMEWORK & MATH immediately!
+            out += `<g opacity="${invLerp(0.45, 0.95, t).toFixed(3)}">
+              <rect x="44" y="42" width="218" height="44" rx="14" fill="#FEE2E2" stroke="${INK}" stroke-width="2.8"/>
+              ${svgText(153, 72, 'H.O.M.E.W.O.R.K.', { size: 22, fill: '#B91C1C' })}
+              <rect x="282" y="42" width="150" height="44" rx="14" fill="#DBEAFE" stroke="${INK}" stroke-width="2.8"/>
+              ${svgText(357, 72, 'M.A.T.H.', { size: 24, fill: '#1D4ED8' })}
+            </g>`;
+            if (growP > 0.05) {
+              out += `<g transform="translate(495 455) rotate(-12) scale(${clamp(growP).toFixed(3)})">
+                ${svgText(0, 0, 'Grow!!!', { size: 44, fill: '#16A34A', stroke: '#FFF', strokeWidth: 6 })}
+              </g>`;
+            }
+            out += poopPile({ x: 486, y: 622, scale: poopScale, t, stinkCount: 3, stinkHeight: 75 });
+            out += speechBubble({
+              cx: 412, cy: 745, rx: 118, ry: 56,
+              tailX: 465, tailY: 662,
+              lines: ['Ha ha!!!'],
+              fontSize: 38, scale: laughS, fill: '#FEF9C3', textColor: '#B45309'
+            });
+            break;
+          }
+
+          case 11: { // PANEL 11 — Book of Acronyms: EDUCATION & THE END + poop grows HUGE ("grow!!! Grow!!!") + "Hahaha!!!"
+            const bookS = easeOutBack(invLerp(0.08, 0.58, t));
+            const laughS = easeOutBack(invLerp(1.55, 2.05, t));
+            const growP = easeOutBack(invLerp(2.30, 3.30, t));
+            const poopScale = lerp(0.82, 1.32, clamp(growP));
+            out += acronymBook({
+              x: 205, y: 425, scale: 0.94 * bookS,
+              leftW: 158, rightW: 184, height: 420,
+              leftLines: ['Eating', 'Donuts', 'Unless', 'Cats', 'Attack', 'Toilets', 'In', 'Orange', 'Needohs'],
+              rightLines: ['Touching', 'Hard', 'Elastic', '', 'Entertained', 'New', 'Dogs'],
+              leftSize: 21, rightSize: 23, leftLineH: 30, rightLineH: 32,
+              highlightInitials: true,
+              leftAccent: '#7C3AED', rightAccent: '#0F766E'
+            });
+            out += `<g opacity="${invLerp(0.45, 0.95, t).toFixed(3)}">
+              <rect x="34" y="42" width="234" height="44" rx="14" fill="#F3E8FF" stroke="${INK}" stroke-width="2.8"/>
+              ${svgText(151, 72, 'E.D.U.C.A.T.I.O.N.', { size: 22, fill: '#6D28D9' })}
+              <rect x="284" y="42" width="184" height="44" rx="14" fill="#CCFBF1" stroke="${INK}" stroke-width="2.8"/>
+              ${svgText(376, 72, 'T.H.E.  E.N.D.', { size: 22, fill: '#0F766E' })}
+            </g>`;
+            if (growP > 0.05) {
+              out += `<g transform="translate(495 365) rotate(-10) scale(${clamp(growP).toFixed(3)})">
+                ${svgText(0, 0, 'grow!!!', { size: 42, fill: '#16A34A', stroke: '#FFF', strokeWidth: 6 })}
+                ${svgText(0, 52, 'Grow!!!', { size: 48, fill: '#15803D', stroke: '#FFF', strokeWidth: 6 })}
+              </g>`;
+            }
+            out += poopPile({ x: 484, y: 632, scale: poopScale, t, stinkCount: 3, stinkHeight: 82 });
+            out += speechBubble({
+              cx: 265, cy: 760, rx: 132, ry: 50,
+              tailX: 412, tailY: 672,
+              lines: ['Hahaha!!!'],
+              fontSize: 38, scale: laughS, fill: '#FEF9C3', textColor: '#B45309'
+            });
+            break;
+          }
+
+          case 12: { // PANEL 12 — "Your laughs turn you into a human!!!" + "poof!!!" + human Weird Guy laughing "Haha haha haha haha!!!"
+            const capOp = invLerp(0.08, 0.50, t);
+            const poofS = t < 1.55 ? easeOutBack(invLerp(0.85, 1.30, t)) : lerp(1, 0, invLerp(1.55, 2.05, t));
+            const guyS = easeOutBack(invLerp(1.25, 1.75, t));
+            const bubS = easeOutBack(invLerp(1.70, 2.15, t));
+
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgMultiText(300, 112, ['Your laughs turn', 'you into a human!!!'], { size: 42, lineHeight: 50, fill: '#2563EB' })}
+            </g>`;
+            if (t < 1.35) {
+              out += poopPile({ x: 375, y: 605, scale: 1.2, t, opacity: lerp(1, 0, invLerp(1.0, 1.35, t)) });
+            }
+            if (guyS > 0.01) {
+              out += weirdGuy({ x: 392, y: 580, scale: 1.22 * guyS, eyes: 'angry', mouth: 'yell', arms: 'up', t });
+            }
+            if (poofS > 0.02) {
+              out += poofCloud({ x: 392, y: 510, scale: 1.35 * poofS, label: 'poof!!!', fill: '#F3E8FF', textColor: '#7C3AED', fontSize: 48 });
+            } else if (t >= 1.55) {
+              out += `<g transform="translate(410 355) rotate(-18)">
+                ${svgText(0, 0, 'poof!!!', { size: 54, fill: '#7C3AED', stroke: '#FFF', strokeWidth: 6 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 175, cy: 492, rx: 126, ry: 112,
+              tailX: 325, tailY: 545,
+              lines: ['Haha', 'haha', 'haha', 'haha!!!'],
+              fontSize: 34, lineHeight: 38, scale: bubS, fill: '#FEF9C3', textColor: '#B45309'
+            });
+            break;
+          }
+
+          case 13: { // PANEL 13 — Weird Guy celebrates "I'm a human again!!!"
+            const gY = 580 - Math.abs(Math.sin(t * 7)) * 22;
+            const bubS = easeOutBack(invLerp(0.45, 0.95, t));
+            out += `<circle cx="300" cy="560" r="145" fill="#FEF3C7" opacity="0.65"/>`;
+            out += weirdGuy({ x: 300, y: gY, scale: 1.24, eyes: 'angry', mouth: 'open', arms: 'up', t });
+            out += speechBubble({
+              cx: 315, cy: 270, rx: 148, ry: 96,
+              tailX: 302, tailY: 432,
+              lines: ["I'm", 'a human', 'again!!!'],
+              fontSize: 38, lineHeight: 44, scale: bubS, fill: '#F0FDF4', textColor: '#15803D'
+            });
+            break;
+          }
+
+          case 14: { // PANEL 14 — Narrator: "Fly!!!!!!!!!" + Weird Guy blasted sideways "zoing!!!" + "Not again!!!"
+            const capS = easeOutBack(invLerp(0.08, 0.45, t));
+            const flyP = easeInOutCubic(invLerp(0.45, 2.6, t));
+            const gX = lerp(175, 435, flyP);
+            const gY = lerp(520, 470, flyP) + Math.sin(t * 18) * 6;
+            const bubS = easeOutBack(invLerp(1.05, 1.50, t));
+            const sfxS = easeOutBack(invLerp(0.55, 0.95, t));
+            if (t > 0.5 && t < 1.3) {
+              shakeX = Math.sin(t * 54) * 5;
+            }
+            if (capS > 0.01) {
+              out += `<g transform="translate(300 105) scale(${capS.toFixed(3)})">
+                ${svgText(0, 0, 'Fly!!!!!!!!!', { size: 70, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            // Speed lines trailing behind him
+            out += `<g stroke="${INK}" stroke-width="3.6" stroke-linecap="round" opacity="0.72">
+              <line x1="${(gX - 240).toFixed(1)}" y1="${(gY - 32).toFixed(1)}" x2="${(gX - 125).toFixed(1)}" y2="${(gY - 18).toFixed(1)}"/>
+              <line x1="${(gX - 260).toFixed(1)}" y1="${(gY + 8).toFixed(1)}" x2="${(gX - 135).toFixed(1)}" y2="${(gY + 14).toFixed(1)}"/>
+              <line x1="${(gX - 220).toFixed(1)}" y1="${(gY + 46).toFixed(1)}" x2="${(gX - 120).toFixed(1)}" y2="${(gY + 38).toFixed(1)}"/>
+            </g>`;
+            out += weirdGuy({ x: gX, y: gY, scale: 1.12, rot: 86, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(225 655) rotate(-8) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'zoing!!!', { size: 62, fill: '#EA580C', stroke: '#FEF3C7', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 385, cy: 280, rx: 122, ry: 78,
+              tailX: clamp(gX + 40, 260, 480), tailY: gY - 52,
+              lines: ['Not', 'again!!!'],
+              fontSize: 36, lineHeight: 42, scale: bubS, fill: '#FEF2F2', textColor: '#B91C1C'
+            });
+            break;
+          }
+
+          case 15: { // PANEL 15 — "The End" + Weird Guy falls headfirst upside-down at bottom "bonk!!!" + "ouch!!!"
+            const endS = easeOutBack(invLerp(0.10, 0.70, t));
+            const fallP = easeOutBounce(invLerp(0.95, 1.55, t));
+            const guyY = lerp(-120, 748, fallP);
+            const bonkS = easeOutBack(invLerp(1.30, 1.72, t));
+            const ouchS = easeOutBack(invLerp(1.75, 2.20, t));
+            if (t > 1.30 && t < 1.70) {
+              shakeY = Math.sin(t * 60) * 8;
+            }
+            if (endS > 0.01) {
+              out += `<g transform="translate(300 345) scale(${endS.toFixed(3)})">
+                ${svgText(0, 0, 'The End', { size: 102, fill: INK })}
+              </g>`;
+            }
+            // Vertical falling speed lines above upside-down Weird Guy
+            if (t > 0.95) {
+              out += `<g stroke="${INK}" stroke-width="3.6" stroke-linecap="round" opacity="0.72">
+                <line x1="215" y1="530" x2="215" y2="625"/>
+                <line x1="250" y1="515" x2="250" y2="618"/>
+                <line x1="286" y1="535" x2="286" y2="622"/>
+              </g>`;
+              // Upside-down headfirst crash!
+              out += weirdGuy({ x: 252, y: guyY, scale: 1.05, rot: 180, eyes: 'squint', mouth: 'open', arms: 'out', t });
+            }
+            if (bonkS > 0.01) {
+              out += `<g transform="translate(445 645) rotate(-6) scale(${bonkS.toFixed(3)})">
+                ${svgText(0, 0, 'bonk!!!', { size: 64, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 410, cy: 760, rx: 86, ry: 44,
+              tailX: 310, tailY: 785,
+              lines: ['ouch!!!'],
+              fontSize: 30, scale: ouchS, fill: '#FEF9C3', textColor: '#92400E'
+            });
+            out += svgText(300, 72, 'By: superbear1859', { size: 22, fill: '#64748B', opacity: invLerp(2.0, 2.6, t) });
+            break;
+          }
+        }
+
+        return wrapPanel(out, {
+          panelNum: s.panelNum,
+          shakeX,
+          shakeY,
+          bg,
+          paper: PAPER_STYLE,
+          idPrefix: 'v' + VOLUME_ID
+        });
+      }
+
+      K.mountVolume({
+        id: VOLUME_ID,
+        number: 13,
+        title: 'Will He Poop???!!!',
+        edition: 'Blank Edition!!!',
+        author: 'superbear1859',
+        scenes: SCENES,
+        audioCues: AUDIO_CUES,
+        customSfx,
+        renderScene
+      });
+    })();
+  </script>
+  <script src="../../assets/print.js?v=2"></script>
+</body>
+</html>

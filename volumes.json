@@ -23,7 +23,7 @@
       "number": 2,
       "title": "We Are in a Book!",
       "edition": "Big, Blank Edition",
-      "description": "Is it a book or a comic? The Weird Guy builds Comic 2000 — waterproof, lava-proof, and everything-proof!",
+      "description": "Is it a book or a comic? The Weird Guy builds Comic 2000 \u2014 waterproof, lava-proof, and everything-proof!",
       "panels": 16,
       "duration": "0:59",
       "path": "volumes/02/",
@@ -49,7 +49,7 @@
       "number": 4,
       "title": "Don't Try New Things",
       "edition": "Big, Blank Edition!",
-      "description": "Oversized new shoes send the Weird Guy tumbling into lava — and an icy water rescue floods the entire world into an ocean!",
+      "description": "Oversized new shoes send the Weird Guy tumbling into lava \u2014 and an icy water rescue floods the entire world into an ocean!",
       "panels": 16,
       "duration": "0:56",
       "path": "volumes/04/",
@@ -62,7 +62,7 @@
       "number": 5,
       "title": "Poop is Yummy!!!",
       "edition": "Blank Edition!",
-      "description": "The Prankster force-feeds the Weird Guy a steaming plate of poop — turning him into poop, dodging the dunny, and getting zapped by a Giant Ray and Tiny Ray!",
+      "description": "The Prankster force-feeds the Weird Guy a steaming plate of poop \u2014 turning him into poop, dodging the dunny, and getting zapped by a Giant Ray and Tiny Ray!",
       "panels": 16,
       "duration": "0:58",
       "path": "volumes/05/",
@@ -88,7 +88,7 @@
       "number": 7,
       "title": "Folding Chairs Are Weird Too!",
       "edition": "Blank Edition!!!",
-      "description": "Still stuck as two folding chairs, the Weird Guy asks for help — only for chaotic magic spells to turn him into six folding chairs, a tiny stack, and three stacked Weird Guys!",
+      "description": "Still stuck as two folding chairs, the Weird Guy asks for help \u2014 only for chaotic magic spells to turn him into six folding chairs, a tiny stack, and three stacked Weird Guys!",
       "panels": 16,
       "duration": "0:58",
       "path": "volumes/07/",
@@ -160,6 +160,19 @@
       "badgeColor": "#A3E635",
       "coverAccent": "#4D7C0F",
       "coverTag": "Vol. 12"
+    },
+    {
+      "id": "13",
+      "number": 13,
+      "title": "Will He Poop???!!!",
+      "edition": "Blank Edition!!!",
+      "description": "A massive pooping crisis buries the Weird Guy, turns him into poop, shrinks him with a Tiny Blaster, and brings out The Book of Acronyms \u2014 where laughing turns him human again!",
+      "panels": 16,
+      "duration": "1:01",
+      "path": "volumes/13/",
+      "badgeColor": "#F59E0B",
+      "coverAccent": "#B45309",
+      "coverTag": "Vol. 13"
     }
   ]
 }

@@ -38,7 +38,8 @@ weird-guy-comics/
     ├── 09/index.html      # Volume #9: Poop!!!
     ├── 10/index.html      # Volume #10: Let's Time Travel!!!
     ├── 11/index.html      # Volume #11: Is He Dead in the Future??
-    └── 12/index.html      # Volume #12: Let's Blast to the Past!!!
+    ├── 12/index.html      # Volume #12: Let's Blast to the Past!!!
+    └── 13/index.html      # Volume #13: Will He Poop???!!!
 ```
 
 ## Adding a New Volume (Fast-Track)
