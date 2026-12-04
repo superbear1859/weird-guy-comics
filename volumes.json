@@ -186,6 +186,19 @@
       "badgeColor": "#EC4899",
       "coverAccent": "#9D174D",
       "coverTag": "Vol. 14"
+    },
+    {
+      "id": "15",
+      "number": 15,
+      "title": "Wrong Page Numbers!!!",
+      "edition": "Blank Edition!!!",
+      "description": "The Prankster kicks the Weird Guy all over the book in a wild 16-page maze \u2014 bouncing from Cover to Page 2, 1, 13, 7, 12, 10, and 4, straight under a jetpack-powered Pee Sprayer and all the way toward Book 16!",
+      "panels": 16,
+      "duration": "1:04",
+      "path": "volumes/15/",
+      "badgeColor": "#34D399",
+      "coverAccent": "#047857",
+      "coverTag": "Vol. 15"
     }
   ]
 }

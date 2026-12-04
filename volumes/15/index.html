@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Weird Guy #15: Wrong Page Numbers!!! — Animated Comic by superbear1859</title>
+  <link rel="stylesheet" href="../../assets/reader.css?v=2" />
+</head>
+<body>
+  <div class="wrap">
+    <nav id="seriesNav" class="series-nav" aria-label="Series navigation"></nav>
+
+    <div class="topbar">
+      <div>
+        <div class="title-row">
+          <span class="badge-num" style="background: #34D399; color: #064E3B;">#15</span>
+          <h1>The Weird Guy: Wrong Page Numbers!!!</h1>
+        </div>
+        <div class="subtitle">Blank Edition!!! &bull; By superbear1859 &bull; 16-Page Jump Maze with Cartoon SFX</div>
+      </div>
+      <div class="meta-row">
+        <span id="sceneBadge" class="pill-badge">Cover &bull; 1 / 16</span>
+        <span id="timeReadout" class="time-txt">0:00 / 1:04</span>
+      </div>
+    </div>
+
+    <div class="card stage-wrap">
+      <div class="comic-stage-shell" id="stageContainer" title="Click to Play / Pause">
+        <div id="stage" style="width:100%;height:100%;"></div>
+        <div id="playOverlay">
+          <button id="overlayPlayBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            Watch Animated Comic #15 (with Sound!)
+          </button>
+          <span class="overlay-hint">Click anywhere or press Space</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input id="scrubber" type="range" min="0" max="1000" value="0" step="1" aria-label="Animation timeline" />
+        <div class="btn-bar">
+          <div class="btn-group">
+            <button id="btnPlay" class="btn-primary"><span id="playIcon">&#9654;</span><span id="playLabel">Play</span></button>
+            <button id="btnRestart" class="btn-sec" title="Restart from Cover">&#8634; Restart</button>
+            <button id="btnPrev" class="btn-sec" title="Previous Panel (Left Arrow)">&#9664; Prev</button>
+            <button id="btnNext" class="btn-sec" title="Next Panel (Right Arrow)">Next &#9654;</button>
+          </div>
+          <div class="btn-group">
+            <label class="speed-lbl">Speed
+              <select id="speedSelect">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+              </select>
+            </label>
+            <button id="btnMute" class="btn-sec" title="Toggle Sound Effects (M)">&#128266; Sound On</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid-head">
+        <span>Jump to Panel (Story Jump Path &mdash; Visits All 16 Pages!)</span>
+        <span>Shortcuts: Space (Play) &bull; &larr;/&rarr; (Panels) &bull; M (Mute)</span>
+      </div>
+      <div id="sceneGrid"></div>
+    </div>
+
+    <div id="bottomVolNav" class="bottom-vol-nav"></div>
+  </div>
+
+  <script src="../../assets/nav.js?v=3" data-volume-id="15"></script>
+  <script src="../../assets/comic-kit.js?v=1"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const K = window.WeirdGuyKit;
+      const {
+        INK, PAPER, clamp, lerp, invLerp, easeOutCubic, easeInOutCubic, easeOutBack, easeOutBounce,
+        svgText, svgMultiText, speechBubble, wrapPanel, weirdGuy, poofCloud
+      } = K;
+
+      const VOLUME_ID = '15';
+      const PAPER_STYLE = 'blank';
+
+      // Exact Hamiltonian story path across all 16 physical pages:
+      // Cover(0) -> 2 -> 1 -> 13 -> 7 -> 12 -> 10 -> 4 -> 5 -> 6 -> 3 -> 8 -> 9 -> 11 -> 14 -> 15
+      // Physical booklet printing automatically outputs numerical order (Cover, 1..15)!
+      const SCENES = [
+        { id: 'cover',   pageNum: 0,  panelNum: null, title: 'Cover → P2!',        duration: 4.2, printT: 2.35 },
+        { id: 'panel2',  pageNum: 2,  panelNum: 2,    title: 'Kick → P1!',         duration: 3.9, printT: 2.05 },
+        { id: 'panel1',  pageNum: 1,  panelNum: 1,    title: 'Kick → P13!',        duration: 4.0, printT: 2.05 },
+        { id: 'panel13', pageNum: 13, panelNum: 13,   title: 'Kick → P7!',         duration: 4.0, printT: 2.05 },
+        { id: 'panel7',  pageNum: 7,  panelNum: 7,    title: 'Kick → P12!',        duration: 4.0, printT: 2.05 },
+        { id: 'panel12', pageNum: 12, panelNum: 12,   title: 'Kick → P10!',        duration: 3.9, printT: 2.15 },
+        { id: 'panel10', pageNum: 10, panelNum: 10,   title: 'Kick → P4!',         duration: 4.0, printT: 2.10 },
+        { id: 'panel4',  pageNum: 4,  panelNum: 4,    title: 'Clonk! Sprayer',     duration: 3.4, printT: 2.80 },
+        { id: 'panel5',  pageNum: 5,  panelNum: 5,    title: 'Sss!!! Oh No!',      duration: 3.5, printT: 2.90 },
+        { id: 'panel6',  pageNum: 6,  panelNum: 6,    title: 'Jetpacks! → P3!',    duration: 4.6, printT: 2.95 },
+        { id: 'panel3',  pageNum: 3,  panelNum: 3,    title: 'Blub Blub → P8!',    duration: 4.3, printT: 2.75 },
+        { id: 'panel8',  pageNum: 8,  panelNum: 8,    title: 'Pee Ocean!!!',       duration: 3.6, printT: 3.00 },
+        { id: 'panel9',  pageNum: 9,  panelNum: 9,    title: 'Spell → P11!',       duration: 4.2, printT: 2.75 },
+        { id: 'panel11', pageNum: 11, panelNum: 11,   title: 'Zoom → P14!',        duration: 4.2, printT: 2.40 },
+        { id: 'panel14', pageNum: 14, panelNum: 14,   title: 'No Page Spell!',     duration: 3.8, printT: 3.10 },
+        { id: 'panel15', pageNum: 15, panelNum: 15,   title: 'The End → Bk 16!',   duration: 4.4, printT: 3.15 }
+      ];
+
+      const AUDIO_CUES = [
+        // Cover (idx 0) -> P2
+        { sceneIdx: 0,  localT: 0.08, type: 'intro_jingle' },
+        { sceneIdx: 0,  localT: 1.05, type: 'giggle' },
+        { sceneIdx: 0,  localT: 1.55, type: 'kick_whack' },
+        { sceneIdx: 0,  localT: 1.72, type: 'zoing' },
+        { sceneIdx: 0,  localT: 2.15, type: 'weird_yell', pitch: 650 },
+        { sceneIdx: 0,  localT: 3.42, type: 'page_flip', count: 2, reverse: false },
+        // P2 (idx 1) -> P1
+        { sceneIdx: 1,  localT: 0.15, type: 'giggle' },
+        { sceneIdx: 1,  localT: 0.85, type: 'kick_whack' },
+        { sceneIdx: 1,  localT: 1.02, type: 'zoing' },
+        { sceneIdx: 1,  localT: 1.50, type: 'weird_yell', pitch: 610 },
+        { sceneIdx: 1,  localT: 3.16, type: 'page_flip', count: 1, reverse: true },
+        // P1 (idx 2) -> P13
+        { sceneIdx: 2,  localT: 0.15, type: 'giggle' },
+        { sceneIdx: 2,  localT: 0.85, type: 'kick_whack' },
+        { sceneIdx: 2,  localT: 1.02, type: 'zoing' },
+        { sceneIdx: 2,  localT: 3.12, type: 'page_flip', count: 3, reverse: false },
+        // P13 (idx 3) -> P7
+        { sceneIdx: 3,  localT: 0.15, type: 'giggle' },
+        { sceneIdx: 3,  localT: 0.85, type: 'kick_whack' },
+        { sceneIdx: 3,  localT: 1.02, type: 'zoing' },
+        { sceneIdx: 3,  localT: 1.45, type: 'rage_arggh' },
+        { sceneIdx: 3,  localT: 3.12, type: 'page_flip', count: 3, reverse: true },
+        // P7 (idx 4) -> P12
+        { sceneIdx: 4,  localT: 0.15, type: 'giggle' },
+        { sceneIdx: 4,  localT: 0.85, type: 'kick_whack' },
+        { sceneIdx: 4,  localT: 1.02, type: 'zoing' },
+        { sceneIdx: 4,  localT: 3.12, type: 'page_flip', count: 3, reverse: false },
+        // P12 (idx 5) -> P10
+        { sceneIdx: 5,  localT: 0.15, type: 'giggle' },
+        { sceneIdx: 5,  localT: 0.85, type: 'kick_whack' },
+        { sceneIdx: 5,  localT: 1.02, type: 'zoing' },
+        { sceneIdx: 5,  localT: 1.55, type: 'weird_yell', pitch: 670 },
+        { sceneIdx: 5,  localT: 3.12, type: 'page_flip', count: 2, reverse: true },
+        // P10 (idx 6) -> P4
+        { sceneIdx: 6,  localT: 0.15, type: 'giggle' },
+        { sceneIdx: 6,  localT: 0.85, type: 'kick_whack' },
+        { sceneIdx: 6,  localT: 1.02, type: 'zoing' },
+        { sceneIdx: 6,  localT: 1.50, type: 'rage_arggh' },
+        { sceneIdx: 6,  localT: 3.12, type: 'page_flip', count: 3, reverse: true },
+        // P4 (idx 7) Clonk!
+        { sceneIdx: 7,  localT: 0.45, type: 'thud' },
+        { sceneIdx: 7,  localT: 0.50, type: 'clonk' },
+        // P5 (idx 8) Sss!!! Oh No!
+        { sceneIdx: 8,  localT: 0.20, type: 'spray_sss' },
+        { sceneIdx: 8,  localT: 1.25, type: 'weird_talk', count: 3, pitch: 630 },
+        // P6 (idx 9) Super Jetpacks! -> P3
+        { sceneIdx: 9,  localT: 0.15, type: 'giggle' },
+        { sceneIdx: 9,  localT: 0.70, type: 'click_snap' },
+        { sceneIdx: 9,  localT: 1.10, type: 'jetpack_whoosh' },
+        { sceneIdx: 9,  localT: 1.70, type: 'click_snap' },
+        { sceneIdx: 9,  localT: 2.00, type: 'rage_arggh' },
+        { sceneIdx: 9,  localT: 3.72, type: 'page_flip', count: 3, reverse: true },
+        // P3 (idx 10) Blub Blub! -> P8
+        { sceneIdx: 10, localT: 0.15, type: 'spray_sss' },
+        { sceneIdx: 10, localT: 0.85, type: 'underwater_bubbles' },
+        { sceneIdx: 10, localT: 1.55, type: 'giggle' },
+        { sceneIdx: 10, localT: 3.42, type: 'page_flip', count: 3, reverse: false },
+        // P8 (idx 11) Pee Ocean!!!
+        { sceneIdx: 11, localT: 0.15, type: 'ocean_wave' },
+        { sceneIdx: 11, localT: 0.75, type: 'underwater_bubbles' },
+        { sceneIdx: 11, localT: 1.40, type: 'weird_talk', count: 4, pitch: 520 },
+        // P9 (idx 12) Magic Spell -> P11
+        { sceneIdx: 12, localT: 0.12, type: 'narrator_talk', count: 8, pitch: 210 },
+        { sceneIdx: 12, localT: 1.55, type: 'magic_poof' },
+        { sceneIdx: 12, localT: 3.38, type: 'page_flip', count: 2, reverse: false },
+        // P11 (idx 13) Jetpack -> P14
+        { sceneIdx: 13, localT: 0.12, type: 'narrator_talk', count: 3, pitch: 220 },
+        { sceneIdx: 13, localT: 0.65, type: 'jetpack_whoosh' },
+        { sceneIdx: 13, localT: 3.32, type: 'page_flip', count: 3, reverse: false },
+        // P14 (idx 14) No Page Magic Spell
+        { sceneIdx: 14, localT: 0.12, type: 'narrator_talk', count: 7, pitch: 205 },
+        { sceneIdx: 14, localT: 1.55, type: 'magic_poof' },
+        // P15 (idx 15) The End -> Book 16!
+        { sceneIdx: 15, localT: 0.15, type: 'outro_jingle' },
+        { sceneIdx: 15, localT: 1.20, type: 'giggle' },
+        { sceneIdx: 15, localT: 1.75, type: 'kick_whack' },
+        { sceneIdx: 15, localT: 1.92, type: 'zoing' }
+      ];
+
+      function customSfx(cue, audio) {
+        if (cue.type === 'page_flip') {
+          const cnt = cue.count || 2;
+          const rev = Boolean(cue.reverse);
+          for (let i = 0; i < cnt; i++) {
+            const dl = i * 0.22;
+            audio.playNoise(0.18, 0.24, rev ? 2200 : 1500, 'bandpass', dl);
+            audio.playSweep(rev ? 920 : 320, rev ? 280 : 880, 0.16, 'sine', 0.11, dl);
+          }
+          return true;
+        }
+        if (cue.type === 'clonk') {
+          audio.playSweep(380, 95, 0.18, 'triangle', 0.28);
+          audio.playTone(165, 0.14, 'square', 0.14, 0.02);
+          return true;
+        }
+        if (cue.type === 'spray_sss') {
+          audio.playNoise(0.85, 0.22, 2400, 'bandpass');
+          audio.playSweep(420, 260, 0.55, 'sine', 0.08);
+          return true;
+        }
+        if (cue.type === 'click_snap') {
+          audio.playTone(1480, 0.04, 'square', 0.18);
+          audio.playTone(2120, 0.05, 'triangle', 0.16, 0.04);
+          return true;
+        }
+        return false;
+      }
+
+      // =====================================================================
+      // VOLUME-SPECIFIC HELPERS: Smiling Kicker Prankster, Pee Sprayer, Mini Jetpack
+      // =====================================================================
+      function kickerPrankster({ x = 165, y = 580, scale = 1, kick = null, t = 0 }) {
+        const bob = Math.sin(t * 9) * 2;
+        let legSvg = `<path d="M -5 46 L -18 88 M 5 46 L 18 88" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+        if (kick === 'right') {
+          legSvg = `<path d="M -5 46 L -18 90 M 5 46 Q 48 94 102 18" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" fill="none"/>`;
+        } else if (kick === 'left') {
+          legSvg = `<path d="M 5 46 L 18 90 M -5 46 Q -48 94 -102 18" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" fill="none"/>`;
+        }
+        return `<g transform="translate(${x.toFixed(1)} ${(y + bob).toFixed(1)}) scale(${scale.toFixed(3)})">
+          ${legSvg}
+          <ellipse cx="0" cy="20" rx="10" ry="28" fill="#FFF" stroke="${INK}" stroke-width="3.6"/>
+          <path d="M -10 12 L -46 22 M 10 12 L 46 20" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+          <circle cx="0" cy="-34" r="36" fill="#FFF" stroke="${INK}" stroke-width="3.8"/>
+          <path d="M -11 -52 L -11 -35 M 11 -52 L 11 -35" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M -18 -26 L 0 -8 L 18 -26" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </g>`;
+      }
+
+      function miniJetpack({ x = 0, y = 0, scale = 1, rot = 0, firing = true, t = 0 }) {
+        const flameLen = firing ? 38 + Math.sin(t * 42) * 10 : 0;
+        const flame = firing
+          ? `<polygon points="-16,-11 ${(-16 - flameLen).toFixed(1)},0 -16,11" fill="#F97316" stroke="#DC2626" stroke-width="2.4" stroke-linejoin="round"/>
+             <polygon points="-16,-6 ${(-16 - flameLen * 0.55).toFixed(1)},0 -16,6" fill="#FDE047"/>`
+          : '';
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})">
+          ${flame}
+          <rect x="-16" y="-14" width="34" height="28" rx="6" fill="#94A3B8" stroke="${INK}" stroke-width="3"/>
+          <rect x="-22" y="-10" width="8" height="20" rx="2" fill="#475569" stroke="${INK}" stroke-width="2.4"/>
+        </g>`;
+      }
+
+      function peeSprayer({ x = 285, pipeW = 148, pipeH = 220, spraying = false, sprayProgress = 1, fullFlood = false, jetpack = false, label = ['pee', 'sprayer'], t = 0 }) {
+        const halfW = pipeW / 2;
+        const wob = Math.sin(t * 14) * 12;
+        let streamSvg = '';
+        if (spraying) {
+          const topY = pipeH - 4;
+          const botY = fullFlood ? 840 : lerp(topY + 20, topY + 280, sprayProgress);
+          const midY = (topY + botY) * 0.5;
+          const spread = fullFlood ? 1.85 : 1.15;
+          streamSvg = `<path d="M ${(x - halfW + 8).toFixed(1)} ${topY}
+            C ${(x - halfW * spread + wob).toFixed(1)} ${midY.toFixed(1)}, ${(x - halfW * 1.1 - wob).toFixed(1)} ${(botY - 80).toFixed(1)}, ${(x - halfW * (fullFlood ? 2.6 : 1.1)).toFixed(1)} ${botY.toFixed(1)}
+            Q ${x.toFixed(1)} ${(botY + (fullFlood ? 10 : 32)).toFixed(1)} ${(x + halfW * (fullFlood ? 2.6 : 1.1)).toFixed(1)} ${botY.toFixed(1)}
+            C ${(x + halfW * 1.1 + wob).toFixed(1)} ${(botY - 80).toFixed(1)}, ${(x + halfW * spread - wob).toFixed(1)} ${midY.toFixed(1)}, ${(x + halfW - 8).toFixed(1)} ${topY} Z"
+            fill="#FDE047" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round" opacity="0.92"/>`;
+        }
+        const jp = jetpack ? miniJetpack({ x: x - halfW - 14, y: pipeH * 0.42, scale: 1.05, firing: true, t }) : '';
+        return `<g>
+          ${streamSvg}
+          ${jp}
+          <rect x="${(x - halfW).toFixed(1)}" y="8" width="${pipeW}" height="${pipeH}" fill="#E2E8F0" stroke="${INK}" stroke-width="3.8"/>
+          <ellipse cx="${x.toFixed(1)}" cy="${pipeH}" rx="${halfW}" ry="22" fill="#334155" stroke="${INK}" stroke-width="3.8"/>
+          ${svgMultiText(x, pipeH * 0.46, label, { size: 32, lineHeight: 36, fill: '#854D0E' })}
+        </g>`;
+      }
+
+      // =====================================================================
+      // RAPID PAGE-FLIP TRANSITION (Forward / Reverse / Magic / Jetpack)
+      // =====================================================================
+      function renderPageFlip({ pages, progress, reverse = false, label = 'PAGE FLIP!', mode = 'kick', t = 0 }) {
+        const p = clamp(progress, 0, 1);
+        const totalTurns = Math.max(1, pages.length - 1);
+        const scaled = p * totalTurns;
+        const turnIdx = Math.min(totalTurns - 1, Math.floor(scaled));
+        const localP = clamp(scaled - turnIdx, 0, 1);
+        const flipEase = easeInOutCubic(localP);
+
+        const fromPage = pages[turnIdx];
+        const toPage = pages[turnIdx + 1];
+
+        let out = `<rect x="12" y="12" width="576" height="816" fill="#E2DDD2"/>`;
+        out += `<rect x="34" y="112" width="532" height="670" rx="10" fill="#CBD5E1" stroke="${INK}" stroke-width="3.2"/>`;
+        out += `<rect x="40" y="106" width="520" height="670" rx="10" fill="#F1F5F9" stroke="${INK}" stroke-width="3.2"/>`;
+
+        const accentFill = mode === 'magic' ? '#F3E8FF' : '#D1FAE5';
+        const accentStroke = mode === 'magic' ? '#7C3AED' : '#059669';
+
+        out += `<g>
+          <rect x="48" y="100" width="504" height="670" rx="8" fill="#FFFEFA" stroke="${INK}" stroke-width="3.8"/>
+          <rect x="86" y="150" width="428" height="72" rx="18" fill="${accentFill}" opacity="0.72"/>
+          <circle cx="300" cy="435" r="95" fill="#FEF3C7" opacity="0.65"/>
+          ${svgText(300, 465, `Page ${toPage}`, { size: 78, fill: '#E2E8F0' })}
+          <g><rect x="66" y="716" width="50" height="36" rx="8" fill="#FEF08A" stroke="${INK}" stroke-width="2.8"/>${svgText(91, 742, String(toPage), { size: 23 })}</g>
+        </g>`;
+
+        const hingeX = reverse ? 552 : 48;
+        const sheetW = 504;
+        const widthFactor = Math.max(0.04, 1 - flipEase * 0.96);
+        const curW = sheetW * widthFactor;
+        const sheetX = reverse ? hingeX - curW : hingeX;
+        const curlLift = Math.sin(flipEase * Math.PI) * 34;
+        const shadowW = Math.sin(flipEase * Math.PI) * 44;
+
+        if (shadowW > 2) {
+          const sx = reverse ? sheetX - shadowW : sheetX + curW;
+          out += `<rect x="${sx.toFixed(1)}" y="102" width="${shadowW.toFixed(1)}" height="666" fill="#0F172A" opacity="${(0.22 * Math.sin(flipEase * Math.PI)).toFixed(3)}"/>`;
+        }
+
+        const dCurl = reverse
+          ? `M ${hingeX} 100 L ${sheetX.toFixed(1)} ${(100 - curlLift).toFixed(1)} L ${sheetX.toFixed(1)} ${(770 - curlLift).toFixed(1)} L ${hingeX} 770 Z`
+          : `M ${hingeX} 100 L ${(sheetX + curW).toFixed(1)} ${(100 - curlLift).toFixed(1)} L ${(sheetX + curW).toFixed(1)} ${(770 - curlLift).toFixed(1)} L ${hingeX} 770 Z`;
+
+        out += `<path d="${dCurl}" fill="#FFFEFA" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
+        const foldLineX = reverse ? sheetX + curW * 0.22 : sheetX + curW * 0.78;
+        out += `<line x1="${foldLineX.toFixed(1)}" y1="${(102 - curlLift * 0.75).toFixed(1)}" x2="${foldLineX.toFixed(1)}" y2="${(768 - curlLift * 0.75).toFixed(1)}" stroke="#CBD5E1" stroke-width="5" opacity="0.65"/>`;
+
+        if (widthFactor > 0.26) {
+          const midX = sheetX + curW * 0.5;
+          out += `<g opacity="${clamp((widthFactor - 0.22) * 1.6, 0, 1).toFixed(3)}">
+            ${svgText(midX, 430 - curlLift * 0.5, fromPage === 0 ? 'Cover' : `Page ${fromPage}`, { size: Math.round(48 * widthFactor + 16), fill: '#94A3B8' })}
+          </g>`;
+        }
+
+        const swooshDir = reverse ? 1 : -1;
+        out += `<g stroke="${accentStroke}" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.72">
+          <path d="M ${(300 - swooshDir * 140).toFixed(1)} 210 Q 300 165 ${(300 + swooshDir * 140).toFixed(1)} 210"/>
+          <path d="M ${(300 - swooshDir * 120).toFixed(1)} 675 Q 300 715 ${(300 + swooshDir * 120).toFixed(1)} 675"/>
+        </g>`;
+
+        // Top Page-Jump Tracker Bar
+        out += `<rect x="34" y="24" width="532" height="58" rx="16" fill="#1E1B24" stroke="${INK}" stroke-width="3"/>`;
+        out += svgText(132, 61, label, { size: 21, fill: '#FACC15' });
+
+        const stepStartX = 252;
+        const stepGap = Math.min(82, Math.floor(295 / Math.max(1, pages.length)));
+        pages.forEach((pg, idx) => {
+          const px = stepStartX + idx * stepGap;
+          const isCurrent = idx === turnIdx + (localP > 0.5 ? 1 : 0);
+          const isDone = idx < turnIdx + (localP > 0.5 ? 1 : 0);
+          const fill = isCurrent ? accentStroke : (isDone ? '#334155' : '#475569');
+          if (idx > 0) {
+            out += svgText(px - stepGap * 0.5, 60, reverse ? '←' : '→', { size: 19, fill: '#94A3B8' });
+          }
+          out += `<rect x="${(px - 22).toFixed(1)}" y="35" width="44" height="34" rx="10" fill="${fill}" stroke="#FFF" stroke-width="${isCurrent ? 2.6 : 1.4}"/>`;
+          out += svgText(px, 59, pg === 0 ? 'C' : String(pg), { size: 20, fill: '#FFFFFF' });
+        });
+
+        // Foreground flying Weird Guy (or magic poof trail!)
+        const flyX = reverse ? lerp(520, 75, p) : lerp(75, 525, p);
+        const flyY = 445 - Math.sin(p * Math.PI) * 145;
+        const flyRot = mode === 'jetpack' ? 0 : (reverse ? -1 : 1) * (85 + p * 480);
+        const trailSign = reverse ? 1 : -1;
+
+        out += `<g stroke="${mode === 'magic' ? '#A855F7' : '#F59E0B'}" stroke-width="5" stroke-linecap="round" opacity="0.85">
+          <line x1="${(flyX + trailSign * 58).toFixed(1)}" y1="${(flyY - 26).toFixed(1)}" x2="${(flyX + trailSign * 145).toFixed(1)}" y2="${(flyY - 12).toFixed(1)}"/>
+          <line x1="${(flyX + trailSign * 64).toFixed(1)}" y1="${(flyY + 4).toFixed(1)}" x2="${(flyX + trailSign * 165).toFixed(1)}" y2="${(flyY + 12).toFixed(1)}"/>
+          <line x1="${(flyX + trailSign * 52).toFixed(1)}" y1="${(flyY + 34).toFixed(1)}" x2="${(flyX + trailSign * 130).toFixed(1)}" y2="${(flyY + 38).toFixed(1)}"/>
+        </g>`;
+        if (mode === 'jetpack') {
+          out += miniJetpack({ x: flyX - 38, y: flyY + 8, scale: 1.0, firing: true, t });
+        }
+        out += weirdGuy({ x: flyX, y: flyY, scale: 0.90, rot: flyRot, eyes: mode === 'jetpack' ? 'angry' : 'squint', mouth: 'yell', arms: 'flying', t });
+
+        out += `<g transform="translate(300 798) rotate(${(reverse ? 3 : -3).toFixed(1)})">
+          ${svgText(0, 0, reverse ? '« ffft-ffft! (flip back!)' : 'ffft-ffft-ffft! »', { size: 30, fill: accentStroke, stroke: '#FFF', strokeWidth: 5 })}
+        </g>`;
+
+        return wrapPanel(out, {
+          panelNum: null,
+          shakeX: Math.sin(t * 42) * 2.5,
+          shakeY: 0,
+          bg: '#E2DDD2',
+          paper: PAPER_STYLE,
+          idPrefix: 'v' + VOLUME_ID
+        });
+      }
+
+      // Reusable Kick Scene helper for the rapid-fire page-kicking pages (1, 2, 7, 10, 12, 13)
+      function renderKickPage({ t, dir = 'right', prankLines, weirdLines = null, weirdRot = 0, shake = true }) {
+        const bubS = easeOutBack(invLerp(0.12, 0.55, t));
+        const kickP = easeOutCubic(invLerp(0.85, 3.05, t));
+        const kicked = t >= 0.85;
+        const sfxS = easeOutBack(invLerp(0.88, 1.30, t));
+        const wbS = weirdLines ? easeOutBack(invLerp(1.35, 1.82, t)) : 0;
+
+        let out = '';
+        if (dir === 'right') {
+          const guyX = lerp(320, 485, kickP);
+          const guyY = lerp(520, 325, kickP);
+          out += kickerPrankster({ x: 168, y: 635, scale: 1.15, kick: kicked ? 'right' : null, t });
+          out += speechBubble({
+            cx: 188, cy: 365, rx: 122, ry: 88,
+            tailX: 170, tailY: 515,
+            lines: prankLines,
+            fontSize: 36, lineHeight: 42, scale: bubS, fill: '#D1FAE5', textColor: '#065F46'
+          });
+          out += weirdGuy({ x: guyX, y: guyY, scale: 1.05, rot: kicked ? weirdRot : 0, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+          if (weirdLines) {
+            out += speechBubble({
+              cx: clamp(guyX - 18, 220, 460), cy: guyY + 145, rx: 112, ry: 56,
+              tailX: guyX, tailY: guyY + 58,
+              lines: weirdLines,
+              fontSize: 34, scale: wbS, fill: '#FEF9C3', textColor: '#B91C1C'
+            });
+          }
+          if (sfxS > 0.01) {
+            const zoomY = weirdLines ? 178 : 525;
+            out += `<g transform="translate(465 ${zoomY}) rotate(-18) scale(${sfxS.toFixed(3)})">
+              ${svgText(0, 0, 'zoom!!!', { size: 54, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+            </g>`;
+            out += `<g transform="translate(402 688) rotate(-10) scale(${sfxS.toFixed(3)})">
+              ${svgText(0, 0, 'kick!!!', { size: 64, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+            </g>`;
+          }
+        } else {
+          const guyX = lerp(290, 128, kickP);
+          const guyY = lerp(535, 360, kickP);
+          out += kickerPrankster({ x: 432, y: 625, scale: 1.15, kick: kicked ? 'left' : null, t });
+          out += speechBubble({
+            cx: 432, cy: 355, rx: 118, ry: 86,
+            tailX: 432, tailY: 505,
+            lines: prankLines,
+            fontSize: 36, lineHeight: 42, scale: bubS, fill: '#D1FAE5', textColor: '#065F46'
+          });
+          out += weirdGuy({ x: guyX, y: guyY, scale: 1.05, rot: kicked ? weirdRot : 0, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+          if (weirdLines) {
+            out += speechBubble({
+              cx: clamp(guyX + 85, 165, 345), cy: guyY - 125, rx: 112, ry: 58,
+              tailX: guyX + 20, tailY: guyY - 45,
+              lines: weirdLines,
+              fontSize: 34, scale: wbS, fill: '#FEF9C3', textColor: '#B91C1C'
+            });
+          }
+          if (sfxS > 0.01) {
+            out += `<g transform="translate(175 595) rotate(-10) scale(${sfxS.toFixed(3)})">
+              ${svgText(0, 0, 'zoom!!!', { size: 54, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+            </g>`;
+            out += `<g transform="translate(238 715) rotate(-8) scale(${sfxS.toFixed(3)})">
+              ${svgText(0, 0, 'kick!!!', { size: 64, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+            </g>`;
+          }
+        }
+        const sx = (shake && t > 0.85 && t < 1.35) ? Math.sin(t * 58) * 7 : 0;
+        return { out, sx };
+      }
+
+      // =====================================================================
+      // PURE PER-PAGE RENDERER (pageNum = 0 Cover, 1..15 Physical Comic Pages)
+      // =====================================================================
+      const FLIP_SPECS = {
+        0:  { at: 3.40, pages: [0, 1, 2],       reverse: false, label: 'TO PAGE 2!',  mode: 'kick' },
+        2:  { at: 3.15, pages: [2, 1],          reverse: true,  label: 'BACK TO P.1!', mode: 'kick' },
+        1:  { at: 3.10, pages: [1, 5, 9, 13],   reverse: false, label: 'TO PAGE 13!', mode: 'kick' },
+        13: { at: 3.10, pages: [13, 11, 9, 7],  reverse: true,  label: 'BACK TO P.7!', mode: 'kick' },
+        7:  { at: 3.10, pages: [7, 9, 11, 12],  reverse: false, label: 'TO PAGE 12!', mode: 'kick' },
+        12: { at: 3.10, pages: [12, 11, 10],    reverse: true,  label: 'BACK TO P.10!', mode: 'kick' },
+        10: { at: 3.10, pages: [10, 8, 6, 4],   reverse: true,  label: 'BACK TO P.4!', mode: 'kick' },
+        6:  { at: 3.70, pages: [6, 5, 4, 3],    reverse: true,  label: 'BACK TO P.3!', mode: 'jetpack' },
+        3:  { at: 3.40, pages: [3, 5, 7, 8],    reverse: false, label: 'TO PAGE 8!',  mode: 'jetpack' },
+        9:  { at: 3.35, pages: [9, 10, 11],     reverse: false, label: 'POOF → P.11!', mode: 'magic' },
+        11: { at: 3.30, pages: [11, 12, 13, 14], reverse: false, label: 'ZOOM → P.14!', mode: 'jetpack' }
+      };
+
+      function renderComicPage(pageNum, localT, sceneDur, allowFlip) {
+        const t = clamp(localT, 0, sceneDur);
+        const flip = FLIP_SPECS[pageNum];
+        if (allowFlip && flip && t >= flip.at) {
+          return renderPageFlip({
+            pages: flip.pages,
+            progress: invLerp(flip.at, sceneDur, t),
+            reverse: flip.reverse,
+            label: flip.label,
+            mode: flip.mode,
+            t
+          });
+        }
+
+        let out = '', shakeX = 0, shakeY = 0, bg = PAPER;
+
+        switch (pageNum) {
+          case 0: { // COVER — "#15 Blank edition!!! The weird guy: Wrong page numbers!!!" + kick to page 2!
+            const bS = easeOutBack(invLerp(0.05, 0.45, t));
+            const tOp = invLerp(0.16, 0.52, t);
+            const pBubS = easeOutBack(invLerp(0.95, 1.40, t));
+            const kickP = easeOutCubic(invLerp(1.50, 3.20, t));
+            const kicked = t >= 1.50;
+            const sfxS = easeOutBack(invLerp(1.52, 1.92, t));
+            const wBubS = easeOutBack(invLerp(1.95, 2.38, t));
+            const aOp = invLerp(2.1, 2.6, t);
+            if (t > 1.5 && t < 1.95) shakeX = Math.sin(t * 58) * 6;
+
+            out += `<circle cx="300" cy="560" r="165" fill="#D1FAE5" opacity="0.58"/>`;
+            out += `<g transform="translate(76 68) scale(${bS.toFixed(3)})"><circle cx="0" cy="0" r="36" fill="#34D399" stroke="${INK}" stroke-width="3.6"/>${svgText(0, 11, '#15', { size: 30, fill: '#064E3B' })}</g>`;
+            out += `<g transform="translate(338 68) scale(${bS.toFixed(3)})"><ellipse cx="0" cy="0" rx="176" ry="33" fill="#ECFDF5" stroke="${INK}" stroke-width="3.4"/>${svgText(0, 10, 'Blank edition!!!', { size: 28 })}</g>`;
+
+            out += `<g opacity="${tOp.toFixed(3)}">
+              ${svgText(300, 174, 'The weird guy:', { size: 52 })}
+              ${svgMultiText(300, 250, ['Wrong', 'page numbers!!!'], { size: 48, lineHeight: 54, fill: '#047857' })}
+            </g>`;
+
+            out += kickerPrankster({ x: 145, y: 665, scale: 1.05, kick: kicked ? 'right' : null, t });
+            out += speechBubble({
+              cx: 138, cy: 485, rx: 98, ry: 74,
+              tailX: 145, tailY: 575,
+              lines: ['to', 'page', '2!!!'],
+              fontSize: 32, lineHeight: 36, scale: pBubS, fill: '#D1FAE5', textColor: '#065F46'
+            });
+
+            const guyX = lerp(300, 395, kickP), guyY = lerp(555, 495, kickP);
+            out += weirdGuy({ x: guyX, y: guyY, scale: 1.0, rot: kicked ? 14 : 0, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+            out += speechBubble({
+              cx: 468, cy: 365, rx: 108, ry: 60,
+              tailX: guyX + 26, tailY: guyY - 58,
+              lines: ['Not', 'again!!!'],
+              fontSize: 32, lineHeight: 36, scale: wBubS, fill: '#FEF2F2', textColor: '#B91C1C'
+            });
+
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(475 568) rotate(-14) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'zoom!', { size: 52, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+              out += `<g transform="translate(365 712) rotate(-8) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'kick!!!', { size: 60, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += `<g opacity="${aOp.toFixed(3)}">${svgText(300, 800, 'By: superbear1859', { size: 24, fill: '#475569' })}</g>`;
+            break;
+          }
+
+          case 2: { // PAGE 2 — Prankster kicks Weird Guy left: "to page 1!!!" + "Ugh!!!"
+            const r = renderKickPage({ t, dir: 'left', prankLines: ['to', 'page', '1!!!'], weirdLines: ['Ugh!!!'], weirdRot: -58 });
+            out += r.out; shakeX = r.sx;
+            break;
+          }
+
+          case 1: { // PAGE 1 — Prankster kicks Weird Guy right: "page 13!!!"
+            const r = renderKickPage({ t, dir: 'right', prankLines: ['page', '13!!!'], weirdRot: 28 });
+            out += r.out; shakeX = r.sx;
+            break;
+          }
+
+          case 13: { // PAGE 13 — Prankster kicks Weird Guy left: "page 7!!!" + "Arggh!!!"
+            const r = renderKickPage({ t, dir: 'left', prankLines: ['page', '7!!!'], weirdLines: ['Arggh!!!'], weirdRot: -145 });
+            out += r.out; shakeX = r.sx;
+            break;
+          }
+
+          case 7: { // PAGE 7 — Prankster kicks Weird Guy right: "page 12!!!"
+            const r = renderKickPage({ t, dir: 'right', prankLines: ['page', '12!!!'], weirdRot: 18 });
+            out += r.out; shakeX = r.sx;
+            break;
+          }
+
+          case 12: { // PAGE 12 — Prankster kicks Weird Guy right: "to page 10!!!" + "whoah!!!"
+            const r = renderKickPage({ t, dir: 'right', prankLines: ['to', 'page', '10!!!'], weirdLines: ['whoah!!!'], weirdRot: 172 });
+            out += r.out; shakeX = r.sx;
+            break;
+          }
+
+          case 10: { // PAGE 10 — Prankster kicks Weird Guy left: "page 4!!!" + "Grrr!!!"
+            const r = renderKickPage({ t, dir: 'left', prankLines: ['page', '4!!!'], weirdLines: ['Grrr!!!'], weirdRot: -22 });
+            out += r.out; shakeX = r.sx;
+            break;
+          }
+
+          case 4: { // PAGE 4 — Upside-down "clonk!!!" landing right under overhead "pee sprayer"
+            const fallP = easeOutBounce(invLerp(0.08, 0.72, t));
+            const guyY = lerp(-80, 695, fallP);
+            const clonkS = easeOutBack(invLerp(0.45, 0.90, t));
+            if (t > 0.45 && t < 0.85) shakeY = Math.sin(t * 60) * 8;
+
+            out += peeSprayer({ x: 285, pipeW: 152, pipeH: 235, spraying: false, t });
+            if (clonkS > 0.01) {
+              out += `<g transform="translate(415 475) rotate(-42) scale(${clonkS.toFixed(3)})">
+                ${svgText(0, 0, 'clonk!!!', { size: 78, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            out += weirdGuy({ x: 285, y: guyY, scale: 1.08, rot: 180, eyes: 'angry', mouth: 'open', arms: 'out', t });
+            break;
+          }
+
+          case 5: { // PAGE 5 — Pee sprayer opens ("sss!!!") above upside-down Weird Guy ("oh no!!!")
+            const sprayP = easeOutCubic(invLerp(0.15, 1.35, t));
+            const sfxS = easeOutBack(invLerp(0.35, 0.80, t));
+            const bubS = easeOutBack(invLerp(1.15, 1.65, t));
+
+            out += peeSprayer({ x: 285, pipeW: 162, pipeH: 205, spraying: true, sprayProgress: sprayP, t });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(475 355) rotate(-14) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'sss!!!', { size: 62, fill: '#CA8A04', stroke: '#FFF', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += weirdGuy({ x: 285, y: 695, scale: 1.08, rot: 180, eyes: 'angry', mouth: 'yell', arms: 'out', t });
+            out += speechBubble({
+              cx: 448, cy: 615, rx: 105, ry: 72,
+              tailX: 342, tailY: 682,
+              lines: ['oh', 'no!!!'],
+              fontSize: 38, lineHeight: 42, scale: bubS, fill: '#FEF2F2', textColor: '#B91C1C'
+            });
+            break;
+          }
+
+          case 6: { // PAGE 6 — Prankster attaches "super jetpacks!!!" ("click!!! zoom!!!") to sprayer + Weird Guy ("arggh!!!") + "page 3!!!"
+            const pBubS = easeOutBack(invLerp(0.15, 0.62, t));
+            const jp1 = easeOutBack(invLerp(0.65, 1.15, t));
+            const jp2 = easeOutBack(invLerp(1.60, 2.05, t));
+            const argS = easeOutBack(invLerp(1.90, 2.35, t));
+            const p3S = easeOutBack(invLerp(2.35, 2.80, t));
+
+            out += peeSprayer({ x: 325, pipeW: 160, pipeH: 185, spraying: true, sprayProgress: 1, jetpack: jp1 > 0.05, t });
+            if (jp1 > 0.05) {
+              out += `<g transform="translate(115 112) rotate(-22) scale(${jp1.toFixed(3)})">${svgText(0, 0, 'click!!!', { size: 42, fill: '#2563EB', stroke: '#FFF', strokeWidth: 5 })}</g>`;
+              out += `<g transform="translate(495 162) rotate(-6) scale(${jp1.toFixed(3)})">${svgText(0, 0, 'zoom!!!', { size: 44, fill: '#EA580C', stroke: '#FFF', strokeWidth: 5 })}</g>`;
+              out += `<g transform="translate(490 250) rotate(-14)">${svgText(0, 0, 'ssss!!!', { size: 46, fill: '#CA8A04', stroke: '#FFF', strokeWidth: 5 })}</g>`;
+            }
+
+            out += kickerPrankster({ x: 96, y: 545, scale: 0.92, t });
+            out += speechBubble({
+              cx: 138, cy: 388, rx: 118, ry: 56,
+              tailX: 98, tailY: 472,
+              lines: ['super', 'jetpacks!!!'],
+              fontSize: 27, lineHeight: 30, scale: pBubS, fill: '#D1FAE5', textColor: '#065F46'
+            });
+            out += speechBubble({
+              cx: 158, cy: 695, rx: 86, ry: 48,
+              tailX: 110, tailY: 605,
+              lines: ['page', '3!!!'],
+              fontSize: 28, lineHeight: 30, scale: p3S, fill: '#FEF9C3', textColor: '#065F46'
+            });
+
+            // Weird Guy at bottom with second mini jetpack clicked onto his side!
+            if (jp2 > 0.05) {
+              out += miniJetpack({ x: 312, y: 760, scale: 0.92 * jp2, rot: -25, firing: true, t });
+              out += `<g transform="translate(485 645) rotate(-8) scale(${jp2.toFixed(3)})">${svgText(0, 0, 'zoom!!!', { size: 42, fill: '#EA580C', stroke: '#FFF', strokeWidth: 5 })}</g>`;
+              out += `<g transform="translate(508 752) rotate(-6) scale(${jp2.toFixed(3)})">${svgText(0, 0, 'click!!!', { size: 36, fill: '#2563EB', stroke: '#FFF', strokeWidth: 5 })}</g>`;
+            }
+            out += weirdGuy({ x: 365, y: 725, scale: 0.86, rot: 145, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+            out += speechBubble({
+              cx: 258, cy: 768, rx: 76, ry: 38,
+              tailX: 332, tailY: 750,
+              lines: ['arggh!!!'],
+              fontSize: 24, scale: argS, fill: '#FEF2F2', textColor: '#B91C1C'
+            });
+            break;
+          }
+
+          case 3: { // PAGE 3 — Massive pee river flood from jetpack sprayer + Weird Guy "Blub blub!!!" + Prankster "page 8!!!"
+            const bubS = easeOutBack(invLerp(0.75, 1.25, t));
+            const p8S = easeOutBack(invLerp(1.45, 1.92, t));
+
+            out += peeSprayer({ x: 365, pipeW: 162, pipeH: 215, spraying: true, fullFlood: true, jetpack: true, t });
+            out += `<g transform="translate(492 342) rotate(-18)">${svgText(0, 0, 'ssssss!!!', { size: 52, fill: '#A16207', stroke: '#FFF', strokeWidth: 6 })}</g>`;
+
+            // Prankster on left calling out "page 8!!!"
+            out += kickerPrankster({ x: 88, y: 425, scale: 0.86, t });
+            out += speechBubble({
+              cx: 98, cy: 262, rx: 82, ry: 58,
+              tailX: 88, tailY: 356,
+              lines: ['page', '8!!!'],
+              fontSize: 30, lineHeight: 34, scale: p8S, fill: '#D1FAE5', textColor: '#065F46'
+            });
+
+            // Jetpack Weird Guy drenched at bottom saying "Blub blub!!!"
+            out += miniJetpack({ x: 300, y: 735, scale: 0.95, firing: true, t });
+            out += weirdGuy({ x: 375, y: 725, scale: 0.96, rot: 180, eyes: 'angry', mouth: 'open', arms: 'out', t });
+            out += speechBubble({
+              cx: 492, cy: 660, rx: 92, ry: 54,
+              tailX: 420, tailY: 725,
+              lines: ['Blub', 'blub!!!'],
+              fontSize: 30, lineHeight: 34, scale: bubS, fill: '#FEF9C3', textColor: '#854D0E'
+            });
+            break;
+          }
+
+          case 8: { // PAGE 8 — Full "pee ocean!!!" flooding panel + "pee sprayer!!!" + submerged Weird Guy
+            const waveY = 232 + Math.sin(t * 4) * 7;
+            const bubS = easeOutBack(invLerp(1.25, 1.75, t));
+
+            // Giant yellow pee ocean filling the lower 75% of the panel!
+            out += `<path d="M 8 ${waveY.toFixed(1)} Q 150 ${(waveY - 18).toFixed(1)} 300 ${waveY.toFixed(1)} T 592 ${waveY.toFixed(1)} L 592 840 L 8 840 Z"
+                          fill="#FEF08A" stroke="${INK}" stroke-width="3.6"/>`;
+            out += peeSprayer({ x: 300, pipeW: 162, pipeH: 215, spraying: true, fullFlood: true, jetpack: true, label: ['pee', 'sprayer!!!'], t });
+            out += `<g transform="translate(465 345) rotate(-10)">${svgText(0, 0, 'ssss!!!!!', { size: 54, fill: '#A16207', stroke: '#FFF', strokeWidth: 6 })}</g>`;
+
+            // Bubbles floating up from submerged Weird Guy
+            for (let i = 0; i < 6; i++) {
+              const bx = 240 + (i % 3) * 45 + Math.sin(t * 5 + i) * 8;
+              const by = 640 - ((t * 95 + i * 70) % 340);
+              out += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${7 + (i % 3) * 3}" fill="#FFF" stroke="${INK}" stroke-width="2" opacity="0.72"/>`;
+            }
+
+            out += miniJetpack({ x: 222, y: 718, scale: 0.92, rot: -15, firing: true, t });
+            out += weirdGuy({ x: 295, y: 695, scale: 1.0, rot: 170, eyes: 'angry', mouth: 'open', arms: 'out', t });
+            out += speechBubble({
+              cx: 458, cy: 658, rx: 112, ry: 68,
+              tailX: 350, tailY: 705,
+              lines: ['pee', 'ocean!!!'],
+              fontSize: 34, lineHeight: 38, scale: bubS, fill: '#FFFFFF', textColor: '#854D0E'
+            });
+            break;
+          }
+
+          case 9: { // PAGE 9 — Narrator magic spell: "poof poof / this is a magic spell / and to page 11!!!" + "poof!!!"
+            const c1 = invLerp(0.08, 0.55, t);
+            const c2 = invLerp(0.65, 1.20, t);
+            const poofS = easeOutBack(invLerp(1.48, 2.02, t));
+            out += `<g opacity="${c1.toFixed(3)}">
+              ${svgMultiText(300, 148, ['poof poof', 'this is a', 'magic spell'], { size: 54, lineHeight: 62, fill: '#7C3AED' })}
+            </g>`;
+            out += `<g opacity="${c2.toFixed(3)}">
+              ${svgMultiText(300, 342, ['and to page', '11!!!'], { size: 54, lineHeight: 62, fill: '#2563EB' })}
+            </g>`;
+            out += poofCloud({ x: 300, y: 585, scale: 1.55 * poofS, label: 'poof!!!', fill: '#F3E8FF', textColor: '#7C3AED', fontSize: 52 });
+            break;
+          }
+
+          case 11: { // PAGE 11 — Huge "Page 14!!!" + Jetpack Weird Guy zooming across!
+            const capS = easeOutBack(invLerp(0.08, 0.55, t));
+            const zoomP = easeInOutCubic(invLerp(0.55, 3.10, t));
+            const guyX = lerp(145, 495, zoomP);
+            const guyY = 535 + Math.sin(t * 16) * 8;
+            const sfxS = easeOutBack(invLerp(0.60, 1.05, t));
+
+            if (capS > 0.01) {
+              out += `<g transform="translate(300 132) scale(${capS.toFixed(3)})">
+                ${svgText(0, 0, 'Page 14!!!', { size: 84, fill: '#2563EB', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            out += miniJetpack({ x: guyX - 58, y: guyY + 12, scale: 1.15, firing: true, t });
+            out += weirdGuy({ x: guyX, y: guyY, scale: 1.1, rot: 12, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(300 695) rotate(-6) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'zoom!!!', { size: 68, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 14: { // PAGE 14 — "no page / this is a magic spell!!!" + "poof!!!"
+            const capOp = invLerp(0.08, 0.65, t);
+            const poofS = easeOutBack(invLerp(1.48, 2.02, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgMultiText(300, 198, ['no page', 'this is', 'a magic', 'spell!!!'], { size: 58, lineHeight: 68, fill: '#7C3AED' })}
+            </g>`;
+            out += poofCloud({ x: 300, y: 580, scale: 1.55 * poofS, label: 'poof!!!', fill: '#F3E8FF', textColor: '#7C3AED', fontSize: 54 });
+            break;
+          }
+
+          case 15: { // PAGE 15 — "The End" + Prankster kicks Weird Guy: "To the cover of book 16!!!"
+            const endS = easeOutBack(invLerp(0.10, 0.65, t));
+            const pBubS = easeOutBack(invLerp(1.10, 1.58, t));
+            const kickP = easeOutCubic(invLerp(1.70, 3.85, t));
+            const kicked = t >= 1.70;
+            const sfxS = easeOutBack(invLerp(1.74, 2.15, t));
+            if (t > 1.70 && t < 2.15) shakeX = Math.sin(t * 58) * 7;
+
+            if (endS > 0.01) {
+              out += `<g transform="translate(300 225) scale(${endS.toFixed(3)})">
+                ${svgText(0, 0, 'The End', { size: 102, fill: INK })}
+              </g>`;
+            }
+            out += kickerPrankster({ x: 168, y: 635, scale: 1.1, kick: kicked ? 'right' : null, t });
+            out += speechBubble({
+              cx: 185, cy: 405, rx: 142, ry: 88,
+              tailX: 168, tailY: 525,
+              lines: ['To the', 'cover of', 'book 16!!!'],
+              fontSize: 32, lineHeight: 37, scale: pBubS, fill: '#D1FAE5', textColor: '#065F46'
+            });
+            const guyX = lerp(335, 515, kickP), guyY = lerp(555, 415, kickP);
+            out += weirdGuy({ x: guyX, y: guyY, scale: 1.05, rot: kicked ? 34 : 0, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(472 595) rotate(-14) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'zoom!!!', { size: 54, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+              out += `<g transform="translate(405 735) rotate(-8) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'kick!!!', { size: 64, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += svgText(300, 74, 'By: superbear1859', { size: 22, fill: '#64748B', opacity: invLerp(2.2, 2.8, t) });
+            break;
+          }
+        }
+
+        return wrapPanel(out, {
+          panelNum: pageNum === 0 ? null : pageNum,
+          shakeX,
+          shakeY,
+          bg,
+          paper: PAPER_STYLE,
+          idPrefix: 'v' + VOLUME_ID
+        });
+      }
+
+      // Playback renderer (follows the 16-page story jump maze with rapid page flips!)
+      function renderPlaybackScene(sceneIdx, localT) {
+        const s = SCENES[sceneIdx];
+        return renderComicPage(s.pageNum, localT, s.duration, true);
+      }
+
+      K.mountVolume({
+        id: VOLUME_ID,
+        number: 15,
+        title: 'Wrong Page Numbers!!!',
+        edition: 'Blank Edition!!!',
+        author: 'superbear1859',
+        scenes: SCENES,
+        audioCues: AUDIO_CUES,
+        customSfx,
+        renderScene: renderPlaybackScene
+      });
+
+      // Override window.WeirdGuyVolume for assets/print.js so physical Fold & Staple Booklets
+      // print in TRUE NUMERICAL PAGE ORDER (Cover, 1..15) so readers physically jump across all 16 pages!
+      const PRINT_SCENES = SCENES.slice().sort((a, b) => a.pageNum - b.pageNum);
+      window.WeirdGuyVolume = {
+        id: VOLUME_ID,
+        number: 15,
+        title: 'Wrong Page Numbers!!!',
+        edition: 'Blank Edition!!!',
+        author: 'superbear1859',
+        scenes: PRINT_SCENES,
+        renderScene: function (idx, localT) {
+          const s = PRINT_SCENES[idx];
+          return renderComicPage(s.pageNum, localT, s.duration, false);
+        }
+      };
+    })();
+  </script>
+  <script src="../../assets/print.js?v=3"></script>
+</body>
+</html>
