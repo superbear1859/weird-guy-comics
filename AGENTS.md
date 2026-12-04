@@ -47,7 +47,7 @@ When the user provides photos of a new hand-drawn comic volume, use the repo-lev
    - If the panels are legible, proceed directly to building the volume and list 1–2 tiny handwriting double-checks at the end of your reply rather than blocking upfront.
    - Gently fix clear spelling typos (e.g., `Finaly` → `Finally`, `firey` → `fiery`), while preserving signature comic SFX and capitalization (`zoing!!!`, `Arggh!!!`, `CLONK!!!`, `POOOOP!!!!`, `Bleh!!!`, `Blek!!!`).
 2. **Scaffold & register in one command**:
-   - Run `python3 scripts/new_volume.py --id <NN> --title "..." --edition "..." --description "..." --paper blank|notebook` to generate `volumes/<NN>/index.html` using `assets/reader.css?v=2`, `assets/nav.js?v=3`, `assets/comic-kit.js?v=1`, and `assets/print.js?v=2`, and automatically register it in `volumes.json` and `README.md`.
+   - Run `python3 scripts/new_volume.py --id <NN> --title "..." --edition "..." --description "..." --paper blank|notebook` to generate `volumes/<NN>/index.html` using `assets/reader.css?v=2`, `assets/nav.js?v=3`, `assets/comic-kit.js?v=1`, and `assets/print.js?v=3`, and automatically register it in `volumes.json` and `README.md`.
    - Do **not** include external Tailwind or font CDNs.
 3. **Author only scene-specific art & cues using `window.WeirdGuyKit`**:
    - Match the source paper style via `PAPER_STYLE = 'blank'` (subtle halftone dots) or `'notebook'` (ruled blue lines, red margin, optional binder hole).
@@ -83,7 +83,7 @@ When the user provides photos of a new hand-drawn comic volume, use the repo-lev
     renderScene: renderScene
   };
   ```
-  and load `<script src="../../assets/print.js?v=2"></script>` before `</body>`.
+  and load `<script src="../../assets/print.js?v=3"></script>` before `</body>`.
 - **Booklet PDFs (`buildBookletDocument(vol, imposed)`)**:
   - **No bonus sketch pages**: For standard 16-scene volumes (Cover + Panels 1–15), the booklet is an exact **16-page** book (Page 1 = Cover, Pages 2–16 = Panels 1–15 ending with "The End" on the back). If a volume's scene count is not a multiple of 4, only the minimal 1–2 credits/back-cover pages needed to reach a multiple of 4 are added — never filler sketch pages.
   - **Fold & Staple Booklet (`imposed = true`)**: US Letter Landscape (`11in × 8.5in`), saddle-stitch imposed spreads (**16 pages = 8 sides / 4 double-sided sheets** for 16-scene volumes) — print double-sided (Flip on Short Edge), fold in half, and staple along the center marks with **zero cutting required**.

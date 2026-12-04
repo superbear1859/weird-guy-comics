@@ -214,7 +214,7 @@ def build_volume_html(vol_id: str, number: int, title: str, edition: str, badge_
       }});
     }})();
   </script>
-  <script src="../../assets/print.js?v=2"></script>
+  <script src="../../assets/print.js?v=3"></script>
 </body>
 </html>
 """

@@ -178,12 +178,12 @@
       : `Reading PDF (${totalPages} Half-Letter pages)`;
 
     const bannerHint = isImposed
-      ? '<strong>No cutting needed!</strong> Print on US Letter &bull; <strong>Landscape</strong> &bull; Scale <strong>100%</strong> &bull; <strong>Double-Sided (Flip on Short Edge)</strong> &bull; Stack, fold in half &amp; staple along center dots.'
+      ? '<strong>No cutting needed!</strong> Print on US Letter &bull; <strong>Landscape</strong> &bull; Scale <strong>100%</strong> &bull; <strong>Double-Sided (Flip on Short Edge)</strong> &bull; Works with Default or Zero margins &bull; Fold in half &amp; staple along center dots.'
       : 'Print Settings: Half-Letter <strong>5.5&quot; &times; 8.5&quot;</strong> sequential PDF &bull; Save as PDF for <strong>FedEx Office</strong> or <strong>Mixam</strong> saddle-stitch printing.';
 
     const pageRule = isImposed
-      ? '@page { size: 11in 8.5in; margin: 0; }'
-      : '@page { size: 5.5in 8.5in; margin: 0; }';
+      ? '@page { size: letter landscape; margin: 0.35in; }'
+      : '@page { size: 5.5in 8.5in; margin: 0.25in; }';
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -247,24 +247,28 @@
 
     .sheet {
       position: relative;
-      width: 11in;
-      height: 8.5in;
+      width: 10.3in;
+      height: 7.45in;
       display: flex;
       flex-direction: row;
       background: #FFFEFA;
       box-shadow: 0 8px 26px rgba(30,27,36,0.18);
       overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
       page-break-after: always;
       break-after: page;
     }
     .sheet:last-child { page-break-after: auto; break-after: auto; }
 
     .seq-page {
-      width: 5.5in;
-      height: 8.5in;
+      width: 5in;
+      height: 7.8in;
       background: #FFFEFA;
       box-shadow: 0 8px 26px rgba(30,27,36,0.18);
       overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
       page-break-after: always;
       break-after: page;
     }
@@ -272,16 +276,17 @@
 
     .half-page {
       position: relative;
-      width: 5.5in;
-      height: 8.5in;
+      width: 50%;
+      height: 100%;
       background: #FFFEFA;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: hidden;
     }
-    .half-page.recto { padding: 0.34in 0.30in 0.34in 0.44in; }
-    .half-page.verso { padding: 0.34in 0.44in 0.34in 0.30in; }
+    .seq-page .half-page { width: 100%; }
+    .half-page.recto { padding: 0.08in 0.12in 0.28in 0.28in; }
+    .half-page.verso { padding: 0.08in 0.28in 0.28in 0.12in; }
 
     .panel-box {
       width: 100%;
@@ -429,11 +434,11 @@
 
     .folio {
       position: absolute;
-      bottom: 0.14in;
+      bottom: 0.06in;
       left: 0;
       right: 0;
       text-align: center;
-      font-size: 9.5pt;
+      font-size: 9pt;
       font-weight: 700;
       color: #64748B;
       font-variant-numeric: tabular-nums;
@@ -442,19 +447,19 @@
     /* Fold & Staple Marks (Imposed Sheets Only) */
     .fold-tick {
       position: absolute;
-      left: 5.5in;
+      left: 50%;
       width: 0;
-      height: 0.16in;
+      height: 0.14in;
       border-left: 1pt dashed #94A3B8;
       transform: translateX(-0.5pt);
       pointer-events: none;
     }
-    .fold-top { top: 0.04in; }
-    .fold-bottom { bottom: 0.04in; }
+    .fold-top { top: 0.02in; }
+    .fold-bottom { bottom: 0.02in; }
 
     .staple-dot {
       position: absolute;
-      left: 5.5in;
+      left: 50%;
       width: 4pt;
       height: 4pt;
       border-radius: 50%;
@@ -463,14 +468,48 @@
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
-    .staple-top { top: 2.3in; }
-    .staple-bottom { bottom: 2.3in; transform: translate(-50%, 50%); }
+    .staple-top { top: 27%; }
+    .staple-bottom { bottom: 27%; transform: translate(-50%, 50%); }
 
     @media print {
-      html, body { background: #FFFFFF; }
-      .print-banner { display: none; }
-      .preview-stage { padding: 0; gap: 0; }
-      .sheet, .seq-page { box-shadow: none; margin: 0; }
+      html, body {
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        background: #FFFFFF;
+      }
+      .print-banner { display: none !important; }
+      .preview-stage {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        gap: 0 !important;
+      }
+      .sheet {
+        width: 100%;
+        max-width: 10.3in;
+        height: 7.45in;
+        box-shadow: none;
+        margin: 0 auto;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        break-after: page;
+        page-break-after: always;
+      }
+      .sheet:last-child { break-after: auto; page-break-after: auto; }
+      .seq-page {
+        width: 100%;
+        max-width: 5in;
+        height: 7.45in;
+        box-shadow: none;
+        margin: 0 auto;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        break-after: page;
+        page-break-after: always;
+      }
+      .seq-page:last-child { break-after: auto; page-break-after: auto; }
     }
   </style>
 </head>
@@ -625,7 +664,7 @@
   <meta charset="utf-8" />
   <title>${esc(flipTitle)} — ${esc(modeLabel)}</title>
   <style>
-    @page { size: 8.5in 11in; margin: 0; }
+    @page { size: letter portrait; margin: 0.35in; }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
       background: #E2DDD2;
@@ -680,15 +719,17 @@
     }
 
     .flip-sheet {
-      width: 8.5in;
-      height: 11in;
-      padding: 0.30in 0.32in;
+      width: 7.8in;
+      height: 9.9in;
+      padding: 0.10in 0.14in;
       background: #FFFFFF;
       box-shadow: 0 8px 26px rgba(30,27,36,0.18);
       display: flex;
       flex-direction: column;
-      gap: 0.10in;
+      gap: 0.08in;
       overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
       page-break-after: always;
       break-after: page;
     }
@@ -699,7 +740,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 8px;
-      font-size: 7.5pt;
+      font-size: 7pt;
       color: #64748B;
       padding: 0 0.04in;
       white-space: nowrap;
@@ -707,15 +748,15 @@
 
     .card-grid {
       display: grid;
-      grid-template-columns: repeat(2, 3.86in);
-      grid-template-rows: repeat(4, 2.46in);
-      gap: 0.12in 0.14in;
+      grid-template-columns: repeat(2, 3.68in);
+      grid-template-rows: repeat(4, 2.30in);
+      gap: 0.10in 0.12in;
       justify-content: center;
     }
 
     .flip-card {
-      width: 3.86in;
-      height: 2.46in;
+      width: 3.68in;
+      height: 2.30in;
       border: 1pt dashed #64748B;
       display: flex;
       flex-direction: row;
@@ -798,7 +839,7 @@
     }
 
     .art-box {
-      height: 2.30in;
+      height: 2.14in;
       aspect-ratio: 600 / 840;
       display: flex;
       align-items: center;
@@ -816,7 +857,7 @@
       background: #FFFBEB;
       justify-content: space-between;
       gap: 0.08in;
-      padding: 0.10in 0.10in 0.10in 0.12in;
+      padding: 0.08in 0.08in 0.08in 0.10in;
     }
 
     .cover-info {
@@ -837,7 +878,7 @@
 
     .flip-cover-title {
       font-family: ${COMIC_FONT};
-      font-size: 9.5pt;
+      font-size: 9pt;
       line-height: 1.15;
       font-weight: 900;
       color: #1E1B24;
@@ -858,16 +899,39 @@
     }
 
     .cover-art-box {
-      height: 2.18in;
+      height: 2.04in;
       aspect-ratio: 600 / 840;
       flex-shrink: 0;
     }
 
     @media print {
-      html, body { background: #FFFFFF; }
-      .print-banner { display: none; }
-      .preview-stage { padding: 0; gap: 0; }
-      .flip-sheet { box-shadow: none; margin: 0; }
+      html, body {
+        width: 100%;
+        height: auto;
+        margin: 0;
+        padding: 0;
+        background: #FFFFFF;
+      }
+      .print-banner { display: none !important; }
+      .preview-stage {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        gap: 0 !important;
+      }
+      .flip-sheet {
+        width: 100%;
+        max-width: 7.8in;
+        height: 9.8in;
+        padding: 0.04in 0;
+        box-shadow: none;
+        margin: 0 auto;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        break-after: page;
+        page-break-after: always;
+      }
+      .flip-sheet:last-child { break-after: auto; page-break-after: auto; }
     }
   </style>
 </head>
