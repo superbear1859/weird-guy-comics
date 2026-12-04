@@ -173,6 +173,19 @@
       "badgeColor": "#F59E0B",
       "coverAccent": "#B45309",
       "coverTag": "Vol. 13"
+    },
+    {
+      "id": "14",
+      "number": 14,
+      "title": "Uh-oh, The Interrupting Guy Is Here Too!!!",
+      "edition": "Blank Edition",
+      "description": "A crossover with The Interrupting Guy turns into a chaotic page-kicking plan \u2014 flipping forward to Page 8, backwards to Page 7, and across to Page 10 before a giant-head rage scream!",
+      "panels": 16,
+      "duration": "1:02",
+      "path": "volumes/14/",
+      "badgeColor": "#EC4899",
+      "coverAccent": "#9D174D",
+      "coverTag": "Vol. 14"
     }
   ]
 }

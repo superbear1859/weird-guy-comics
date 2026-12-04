@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Weird Guy #14: Uh-oh, The Interrupting Guy Is Here Too!!! — Animated Comic by superbear1859</title>
+  <link rel="stylesheet" href="../../assets/reader.css?v=2" />
+</head>
+<body>
+  <div class="wrap">
+    <nav id="seriesNav" class="series-nav" aria-label="Series navigation"></nav>
+
+    <div class="topbar">
+      <div>
+        <div class="title-row">
+          <span class="badge-num" style="background: #EC4899; color: #FFFFFF;">#14</span>
+          <h1>The Weird Guy: Uh-oh, The Interrupting Guy Is Here Too!!!</h1>
+        </div>
+        <div class="subtitle">Blank Edition &bull; By superbear1859 &bull; Page-Jumping Crossover with Cartoon SFX</div>
+      </div>
+      <div class="meta-row">
+        <span id="sceneBadge" class="pill-badge">Cover &bull; 1 / 16</span>
+        <span id="timeReadout" class="time-txt">0:00 / 1:02</span>
+      </div>
+    </div>
+
+    <div class="card stage-wrap">
+      <div class="comic-stage-shell" id="stageContainer" title="Click to Play / Pause">
+        <div id="stage" style="width:100%;height:100%;"></div>
+        <div id="playOverlay">
+          <button id="overlayPlayBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            Watch Animated Comic #14 (with Sound!)
+          </button>
+          <span class="overlay-hint">Click anywhere or press Space</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input id="scrubber" type="range" min="0" max="1000" value="0" step="1" aria-label="Animation timeline" />
+        <div class="btn-bar">
+          <div class="btn-group">
+            <button id="btnPlay" class="btn-primary"><span id="playIcon">&#9654;</span><span id="playLabel">Play</span></button>
+            <button id="btnRestart" class="btn-sec" title="Restart from Cover">&#8634; Restart</button>
+            <button id="btnPrev" class="btn-sec" title="Previous Panel (Left Arrow)">&#9664; Prev</button>
+            <button id="btnNext" class="btn-sec" title="Next Panel (Right Arrow)">Next &#9654;</button>
+          </div>
+          <div class="btn-group">
+            <label class="speed-lbl">Speed
+              <select id="speedSelect">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+              </select>
+            </label>
+            <button id="btnMute" class="btn-sec" title="Toggle Sound Effects (M)">&#128266; Sound On</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid-head">
+        <span>Jump to Panel (Story Order &mdash; Watches Page Jumps Live!)</span>
+        <span>Shortcuts: Space (Play) &bull; &larr;/&rarr; (Panels) &bull; M (Mute)</span>
+      </div>
+      <div id="sceneGrid"></div>
+    </div>
+
+    <div id="bottomVolNav" class="bottom-vol-nav"></div>
+  </div>
+
+  <script src="../../assets/nav.js?v=3" data-volume-id="14"></script>
+  <script src="../../assets/comic-kit.js?v=1"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const K = window.WeirdGuyKit;
+      const {
+        INK, PAPER, clamp, lerp, invLerp, easeOutCubic, easeInOutCubic, easeOutBack, easeOutBounce,
+        svgText, svgMultiText, speechBubble, wrapPanel, weirdGuy
+      } = K;
+
+      const VOLUME_ID = '14';
+      const PAPER_STYLE = 'blank';
+
+      // Playback order follows the comic's page-jumping story:
+      // Cover -> 1..6 -> [Flip 6->7->8] -> 8 -> 9 -> [Flip 9->8->7] -> 7 -> [Flip 7->8->9->10] -> 10..15
+      // Physical booklet printing automatically outputs true numerical order (Cover, 1..15)!
+      const SCENES = [
+        { id: 'cover',   pageNum: 0,  panelNum: null, title: 'Cover',             duration: 4.2, printT: 3.6 },
+        { id: 'panel1',  pageNum: 1,  panelNum: 1,    title: 'Stop Interru...',   duration: 3.5, printT: 3.0 },
+        { id: 'panel2',  pageNum: 2,  panelNum: 2,    title: 'Hatch a Plan',      duration: 3.6, printT: 3.1 },
+        { id: 'panel3',  pageNum: 3,  panelNum: 3,    title: "Let's Pl...",       duration: 3.7, printT: 3.2 },
+        { id: 'panel4',  pageNum: 4,  panelNum: 4,    title: 'Eat Poop!!!',       duration: 3.5, printT: 3.0 },
+        { id: 'panel5',  pageNum: 5,  panelNum: 5,    title: 'Whisper Plan',      duration: 3.9, printT: 3.3 },
+        { id: 'panel6',  pageNum: 6,  panelNum: 6,    title: 'Kick → Page 8!',    duration: 4.3, printT: 1.85 },
+        { id: 'panel8',  pageNum: 8,  panelNum: 8,    title: 'Bonk! Hooray!',     duration: 3.6, printT: 3.0 },
+        { id: 'panel9',  pageNum: 9,  panelNum: 9,    title: 'Kick → Page 7!',    duration: 4.3, printT: 1.85 },
+        { id: 'panel7',  pageNum: 7,  panelNum: 7,    title: 'Kick → Page 10!',   duration: 4.6, printT: 2.35 },
+        { id: 'panel10', pageNum: 10, panelNum: 10,   title: 'Hoo... Hooray!',    duration: 3.5, printT: 3.0 },
+        { id: 'panel11', pageNum: 11, panelNum: 11,   title: "Let's Play!",       duration: 3.5, printT: 3.0 },
+        { id: 'panel12', pageNum: 12, panelNum: 12,   title: 'HOW MANY TIMES!',   duration: 4.4, printT: 3.8 },
+        { id: 'panel13', pageNum: 13, panelNum: 13,   title: '2!!!',              duration: 3.6, printT: 3.0 },
+        { id: 'panel14', pageNum: 14, panelNum: 14,   title: 'Not Answer!',       duration: 3.8, printT: 3.2 },
+        { id: 'panel15', pageNum: 15, panelNum: 15,   title: 'The End',           duration: 4.0, printT: 3.4 }
+      ];
+
+      const AUDIO_CUES = [
+        // Cover
+        { sceneIdx: 0,  localT: 0.08, type: 'intro_jingle' },
+        { sceneIdx: 0,  localT: 0.85, type: 'weird_talk', count: 3, pitch: 560 },
+        { sceneIdx: 0,  localT: 1.45, type: 'interrupt_cut', count: 3 },
+        { sceneIdx: 0,  localT: 2.15, type: 'weird_talk', count: 4, pitch: 600 },
+        { sceneIdx: 0,  localT: 2.75, type: 'interrupt_cut', count: 5 },
+        // Page 1
+        { sceneIdx: 1,  localT: 0.15, type: 'weird_talk', count: 5, pitch: 600 },
+        { sceneIdx: 1,  localT: 1.05, type: 'interrupt_cut', count: 2, yell: true },
+        // Page 2
+        { sceneIdx: 2,  localT: 0.20, type: 'weird_talk', count: 7, pitch: 580 },
+        { sceneIdx: 2,  localT: 1.55, type: 'interrupt_cut', count: 3 },
+        // Page 3
+        { sceneIdx: 3,  localT: 0.15, type: 'weird_talk', count: 3, pitch: 570 },
+        { sceneIdx: 3,  localT: 0.85, type: 'interrupt_cut', count: 4 },
+        { sceneIdx: 3,  localT: 1.95, type: 'giggle' },
+        // Page 4
+        { sceneIdx: 4,  localT: 0.15, type: 'rage_arggh' },
+        { sceneIdx: 4,  localT: 1.05, type: 'interrupt_cut', count: 3 },
+        // Page 5
+        { sceneIdx: 5,  localT: 0.25, type: 'whisper_sfx' },
+        { sceneIdx: 5,  localT: 1.95, type: 'interrupt_cut', count: 3 },
+        // Page 6 -> Rapid Flip 6->7->8
+        { sceneIdx: 6,  localT: 0.15, type: 'interrupt_cut', count: 5 },
+        { sceneIdx: 6,  localT: 1.05, type: 'kick_whack' },
+        { sceneIdx: 6,  localT: 1.25, type: 'zoing' },
+        { sceneIdx: 6,  localT: 3.18, type: 'page_flip', count: 2, reverse: false },
+        // Page 8 (idx 7)
+        { sceneIdx: 7,  localT: 0.45, type: 'bonk' },
+        { sceneIdx: 7,  localT: 1.25, type: 'weird_talk', count: 3, pitch: 610 },
+        // Page 9 (idx 8) -> Reverse Flip 9->8->7
+        { sceneIdx: 8,  localT: 0.15, type: 'interrupt_cut', count: 4 },
+        { sceneIdx: 8,  localT: 1.05, type: 'kick_whack' },
+        { sceneIdx: 8,  localT: 1.25, type: 'zoing' },
+        { sceneIdx: 8,  localT: 3.18, type: 'page_flip', count: 2, reverse: true },
+        // Page 7 (idx 9) -> Triple Forward Flip 7->8->9->10
+        { sceneIdx: 9,  localT: 0.15, type: 'interrupt_cut', count: 4 },
+        { sceneIdx: 9,  localT: 1.00, type: 'kick_whack' },
+        { sceneIdx: 9,  localT: 1.20, type: 'zoing' },
+        { sceneIdx: 9,  localT: 1.75, type: 'weird_talk', count: 5, pitch: 620 },
+        { sceneIdx: 9,  localT: 3.22, type: 'page_flip', count: 3, reverse: false },
+        // Page 10 (idx 10)
+        { sceneIdx: 10, localT: 0.25, type: 'weird_talk', count: 2, pitch: 580 },
+        { sceneIdx: 10, localT: 0.95, type: 'interrupt_cut', count: 3 },
+        // Page 11 (idx 11)
+        { sceneIdx: 11, localT: 0.25, type: 'weird_talk', count: 3, pitch: 500 },
+        { sceneIdx: 11, localT: 0.95, type: 'interrupt_cut', count: 3 },
+        // Page 12 (idx 12) - GIANT HEAD RAGE
+        { sceneIdx: 12, localT: 0.20, type: 'rage_arggh' },
+        { sceneIdx: 12, localT: 0.75, type: 'mega_boom' },
+        { sceneIdx: 12, localT: 1.35, type: 'weird_yell', pitch: 720 },
+        // Page 13 (idx 13) - Silence, then "2!!!"
+        { sceneIdx: 13, localT: 1.25, type: 'ding' },
+        { sceneIdx: 13, localT: 1.35, type: 'interrupt_cut', count: 1 },
+        // Page 14 (idx 14)
+        { sceneIdx: 14, localT: 0.20, type: 'weird_talk', count: 6, pitch: 570 },
+        { sceneIdx: 14, localT: 1.35, type: 'interrupt_cut', count: 4 },
+        // Page 15 (idx 15)
+        { sceneIdx: 15, localT: 0.15, type: 'outro_jingle' },
+        { sceneIdx: 15, localT: 1.15, type: 'weird_talk', count: 2, pitch: 460 },
+        { sceneIdx: 15, localT: 1.85, type: 'interrupt_cut', count: 4 }
+      ];
+
+      function customSfx(cue, audio) {
+        if (cue.type === 'interrupt_cut') {
+          const cnt = cue.count || 3;
+          audio.playSweep(440, cue.yell ? 1020 : 840, 0.08, 'triangle', 0.16);
+          for (let i = 0; i < cnt; i++) {
+            audio.playTone(720 + (i % 2) * 110 + (Math.random() * 70 - 35), 0.055, 'triangle', 0.12, 0.06 + i * 0.075);
+          }
+          return true;
+        }
+        if (cue.type === 'page_flip') {
+          const cnt = cue.count || 2;
+          const rev = Boolean(cue.reverse);
+          for (let i = 0; i < cnt; i++) {
+            const dl = i * 0.28;
+            audio.playNoise(0.20, 0.24, rev ? 2200 : 1500, 'bandpass', dl);
+            audio.playSweep(rev ? 920 : 320, rev ? 280 : 880, 0.18, 'sine', 0.11, dl);
+          }
+          return true;
+        }
+        if (cue.type === 'whisper_sfx') {
+          for (let i = 0; i < 7; i++) {
+            audio.playNoise(0.09, 0.12, 3200 + (i % 2) * 600, 'highpass', i * 0.16);
+          }
+          return true;
+        }
+        if (cue.type === 'bonk') {
+          audio.playSweep(440, 120, 0.15, 'triangle', 0.28);
+          audio.playSweep(190, 62, 0.22, 'sine', 0.26, 0.04);
+          audio.playNoise(0.09, 0.18, 700, 'lowpass');
+          return true;
+        }
+        return false;
+      }
+
+      // =====================================================================
+      // VOLUME-SPECIFIC CHARACTER: THE INTERRUPTING GUY (Dark Dot Eyes!)
+      // =====================================================================
+      function interruptingGuy(opts = {}) {
+        const {
+          x = 380, y = 520, scale = 1, rot = 0,
+          arms = 'out', mouth = 'open', kick = null,
+          t = 0, opacity = 1
+        } = opts;
+        if (opacity <= 0.005 || scale <= 0.005) return '';
+        const hw = Math.sin(t * 15 + 1.2) * 2.5;
+        const mouthPulse = mouth === 'yell' ? 1 + Math.sin(t * 28) * 0.09 : 1;
+
+        let legSvg = `<path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`;
+        if (kick === 'right') {
+          legSvg = `<path d="M -5 51 Q -14 75 -20 98 M 5 51 Q 44 92 98 18" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" fill="none"/>`;
+        } else if (kick === 'left') {
+          legSvg = `<path d="M 5 51 Q 14 75 20 98 M -5 51 Q -44 92 -98 18" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" fill="none"/>`;
+        }
+
+        const torso = `<path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6" stroke-linejoin="round"/>`;
+        let armSvg = `<path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+        if (arms === 'up') armSvg = `<path d="M -11 12 L -50 -20 M 11 12 L 50 -16" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+        else if (arms === 'down') armSvg = `<path d="M -11 14 L -32 48 M 11 14 L 32 48" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
+
+        const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
+        const eyebrows = `<path d="M ${(-18 + hw * 0.4).toFixed(1)} -124 L -1 -90 L ${(19 + hw * 0.4).toFixed(1)} -126" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+        // Signature filled dark oval dot eyes distinguishing The Interrupting Guy!
+        const dotEyes = `<ellipse cx="-13" cy="-65" rx="5.5" ry="8.5" fill="${INK}"/><ellipse cx="13" cy="-65" rx="5.5" ry="8.5" fill="${INK}"/>`;
+        const mouthSvg = mouth === 'yell'
+          ? `<g transform="translate(0 -34) scale(1 ${mouthPulse.toFixed(3)})"><ellipse cx="0" cy="0" rx="14" ry="19" fill="${INK}"/><ellipse cx="0" cy="9" rx="8" ry="5.5" fill="#DC2626" opacity="0.85"/></g>`
+          : `<ellipse cx="0" cy="-35" rx="11.5" ry="16" fill="${INK}"/>`;
+
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="${opacity.toFixed(3)}">
+          ${legSvg}${torso}${armSvg}${head}${eyebrows}${dotEyes}${mouthSvg}
+        </g>`;
+      }
+
+      // =====================================================================
+      // RAPID PAGE-FLIP TRANSITION + FLYING WEIRD GUY FOREGROUND SILHOUETTE
+      // =====================================================================
+      function renderPageFlip({ pages, progress, reverse = false, label = 'PAGE FLIP!', t = 0 }) {
+        const p = clamp(progress, 0, 1);
+        const totalTurns = Math.max(1, pages.length - 1);
+        const scaled = p * totalTurns;
+        const turnIdx = Math.min(totalTurns - 1, Math.floor(scaled));
+        const localP = clamp(scaled - turnIdx, 0, 1);
+        const flipEase = easeInOutCubic(localP);
+
+        const fromPage = pages[turnIdx];
+        const toPage = pages[turnIdx + 1];
+
+        // Desk / book-edge backdrop behind turning sheets
+        let out = `<rect x="12" y="12" width="576" height="816" fill="#E2DDD2"/>`;
+        // Stacked paper edges on left & right of open comic
+        out += `<rect x="34" y="112" width="532" height="670" rx="10" fill="#CBD5E1" stroke="${INK}" stroke-width="3.2"/>`;
+        out += `<rect x="40" y="106" width="520" height="670" rx="10" fill="#F1F5F9" stroke="${INK}" stroke-width="3.2"/>`;
+
+        // Underlying destination page (toPage)
+        out += `<g>
+          <rect x="48" y="100" width="504" height="670" rx="8" fill="#FFFEFA" stroke="${INK}" stroke-width="3.8"/>
+          <!-- Motion-blurred miniature comic panel lines on the revealed page -->
+          <rect x="86" y="150" width="428" height="72" rx="18" fill="#FCE7F3" opacity="0.7"/>
+          <circle cx="300" cy="435" r="95" fill="#FEF3C7" opacity="0.65"/>
+          ${svgText(300, 465, `Page ${toPage}`, { size: 78, fill: '#E2E8F0' })}
+          <g><rect x="66" y="716" width="46" height="36" rx="8" fill="#FEF08A" stroke="${INK}" stroke-width="2.8"/>${svgText(89, 742, String(toPage), { size: 24 })}</g>
+        </g>`;
+
+        // Turning page sheet sweeping left (forward) or right (reverse)
+        const hingeX = reverse ? 552 : 48;
+        const sheetW = 504;
+        const widthFactor = Math.max(0.04, 1 - flipEase * 0.96);
+        const curW = sheetW * widthFactor;
+        const sheetX = reverse ? hingeX - curW : hingeX;
+        const curlLift = Math.sin(flipEase * Math.PI) * 34;
+        const shadowW = Math.sin(flipEase * Math.PI) * 44;
+
+        // Cast shadow from the curling page onto destination page
+        if (shadowW > 2) {
+          const sx = reverse ? sheetX - shadowW : sheetX + curW;
+          out += `<rect x="${sx.toFixed(1)}" y="102" width="${shadowW.toFixed(1)}" height="666" fill="#0F172A" opacity="${(0.22 * Math.sin(flipEase * Math.PI)).toFixed(3)}"/>`;
+        }
+
+        // The curling/turning sheet itself
+        const dCurl = reverse
+          ? `M ${hingeX} 100 L ${sheetX.toFixed(1)} ${(100 - curlLift).toFixed(1)} L ${sheetX.toFixed(1)} ${(770 - curlLift).toFixed(1)} L ${hingeX} 770 Z`
+          : `M ${hingeX} 100 L ${(sheetX + curW).toFixed(1)} ${(100 - curlLift).toFixed(1)} L ${(sheetX + curW).toFixed(1)} ${(770 - curlLift).toFixed(1)} L ${hingeX} 770 Z`;
+
+        out += `<path d="${dCurl}" fill="#FFFEFA" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
+        // Soft crease highlight inside turning sheet
+        const foldLineX = reverse ? sheetX + curW * 0.22 : sheetX + curW * 0.78;
+        out += `<line x1="${foldLineX.toFixed(1)}" y1="${(102 - curlLift * 0.75).toFixed(1)}" x2="${foldLineX.toFixed(1)}" y2="${(768 - curlLift * 0.75).toFixed(1)}" stroke="#CBD5E1" stroke-width="5" opacity="0.65"/>`;
+
+        if (widthFactor > 0.26) {
+          const midX = sheetX + curW * 0.5;
+          out += `<g opacity="${clamp((widthFactor - 0.22) * 1.6, 0, 1).toFixed(3)}">
+            ${svgText(midX, 430 - curlLift * 0.5, `Page ${fromPage}`, { size: Math.round(52 * widthFactor + 18), fill: '#94A3B8' })}
+          </g>`;
+        }
+
+        // Paper-flipping swoosh arcs
+        const swooshDir = reverse ? 1 : -1;
+        out += `<g stroke="#EC4899" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.72">
+          <path d="M ${(300 - swooshDir * 140).toFixed(1)} 210 Q 300 165 ${(300 + swooshDir * 140).toFixed(1)} 210"/>
+          <path d="M ${(300 - swooshDir * 120).toFixed(1)} 675 Q 300 715 ${(300 + swooshDir * 120).toFixed(1)} 675"/>
+        </g>`;
+
+        // Top Page-Jump Tracker Ribbon (highlights current flip step!)
+        out += `<rect x="34" y="24" width="532" height="58" rx="16" fill="#1E1B24" stroke="${INK}" stroke-width="3"/>`;
+        out += svgText(135, 61, label, { size: 22, fill: '#FACC15' });
+
+        const stepStartX = 258;
+        const stepGap = Math.min(82, Math.floor(290 / Math.max(1, pages.length)));
+        pages.forEach((pg, idx) => {
+          const px = stepStartX + idx * stepGap;
+          const isCurrent = idx === turnIdx + (localP > 0.5 ? 1 : 0);
+          const isDone = idx < turnIdx + (localP > 0.5 ? 1 : 0);
+          const fill = isCurrent ? '#EC4899' : (isDone ? '#334155' : '#475569');
+          if (idx > 0) {
+            out += svgText(px - stepGap * 0.5, 60, reverse ? '←' : '→', { size: 20, fill: '#94A3B8' });
+          }
+          out += `<rect x="${(px - 22).toFixed(1)}" y="35" width="44" height="34" rx="10" fill="${fill}" stroke="#FFF" stroke-width="${isCurrent ? 2.6 : 1.4}"/>`;
+          out += svgText(px, 59, String(pg), { size: 21, fill: '#FFFFFF' });
+        });
+
+        // Foreground Spinning Weird Guy flying through the flipping comic book!
+        const flyX = reverse ? lerp(520, 75, p) : lerp(75, 525, p);
+        const flyY = 445 - Math.sin(p * Math.PI) * 145;
+        const flyRot = (reverse ? -1 : 1) * (85 + p * 480);
+        const trailSign = reverse ? 1 : -1;
+
+        out += `<g stroke="#F59E0B" stroke-width="5" stroke-linecap="round" opacity="0.85">
+          <line x1="${(flyX + trailSign * 58).toFixed(1)}" y1="${(flyY - 26).toFixed(1)}" x2="${(flyX + trailSign * 145).toFixed(1)}" y2="${(flyY - 12).toFixed(1)}"/>
+          <line x1="${(flyX + trailSign * 64).toFixed(1)}" y1="${(flyY + 4).toFixed(1)}" x2="${(flyX + trailSign * 165).toFixed(1)}" y2="${(flyY + 12).toFixed(1)}"/>
+          <line x1="${(flyX + trailSign * 52).toFixed(1)}" y1="${(flyY + 34).toFixed(1)}" x2="${(flyX + trailSign * 130).toFixed(1)}" y2="${(flyY + 38).toFixed(1)}"/>
+        </g>`;
+        out += weirdGuy({ x: flyX, y: flyY, scale: 0.92, rot: flyRot, eyes: 'squint', mouth: 'yell', arms: 'flying', t });
+
+        // Big papery SFX badge at bottom
+        out += `<g transform="translate(300 798) rotate(${(reverse ? 3 : -3).toFixed(1)})">
+          ${svgText(0, 0, reverse ? '« ffft-ffft! (flip back!)' : 'ffft-ffft-ffft! »', { size: 30, fill: '#9D174D', stroke: '#FFF', strokeWidth: 5 })}
+        </g>`;
+
+        return wrapPanel(out, {
+          panelNum: null,
+          shakeX: Math.sin(t * 42) * 2.5,
+          shakeY: 0,
+          bg: '#E2DDD2',
+          paper: PAPER_STYLE,
+          idPrefix: 'v' + VOLUME_ID
+        });
+      }
+
+      // =====================================================================
+      // PURE PER-PAGE RENDERER (pageNum = 0 Cover, 1..15 Physical Comic Pages)
+      // =====================================================================
+      function renderComicPage(pageNum, localT, sceneDur, allowFlip) {
+        const t = clamp(localT, 0, sceneDur);
+
+        // Trigger animated page-flip during playback at the end of Pages 6, 9, and 7!
+        if (allowFlip) {
+          if (pageNum === 6 && t >= 3.15) {
+            return renderPageFlip({
+              pages: [6, 7, 8],
+              progress: invLerp(3.15, sceneDur, t),
+              reverse: false,
+              label: 'JUMP TO P.8!',
+              t
+            });
+          }
+          if (pageNum === 9 && t >= 3.15) {
+            return renderPageFlip({
+              pages: [9, 8, 7],
+              progress: invLerp(3.15, sceneDur, t),
+              reverse: true,
+              label: 'BACK TO P.7!',
+              t
+            });
+          }
+          if (pageNum === 7 && t >= 3.20) {
+            return renderPageFlip({
+              pages: [7, 8, 9, 10],
+              progress: invLerp(3.20, sceneDur, t),
+              reverse: false,
+              label: 'SKIP TO P.10!',
+              t
+            });
+          }
+        }
+
+        let out = '', shakeX = 0, shakeY = 0, bg = PAPER;
+
+        switch (pageNum) {
+          case 0: { // COVER
+            const bS = easeOutBack(invLerp(0.05, 0.45, t));
+            const tOp = invLerp(0.16, 0.52, t);
+            const gY = lerp(635, 535, easeOutBack(invLerp(0.32, 0.85, t))) + Math.sin(t * 5) * 2.5;
+            const top1 = easeOutBack(invLerp(0.80, 1.25, t));
+            const top2 = easeOutBack(invLerp(1.42, 1.85, t));
+            const nudge1 = easeOutBack(invLerp(1.42, 1.78, t)) * -10;
+            const bot1 = easeOutBack(invLerp(2.10, 2.55, t));
+            const bot2 = easeOutBack(invLerp(2.72, 3.15, t));
+            const nudge2 = easeOutBack(invLerp(2.72, 3.08, t)) * -10;
+            const aOp = invLerp(2.90, 3.40, t);
+
+            out += `<circle cx="300" cy="525" r="158" fill="#FCE7F3" opacity="0.62"/>`;
+            out += `<g transform="translate(76 68) scale(${bS.toFixed(3)})"><circle cx="0" cy="0" r="36" fill="#EC4899" stroke="${INK}" stroke-width="3.6"/>${svgText(0, 11, '#14', { size: 30, fill: '#FFFFFF' })}</g>`;
+            out += `<g transform="translate(336 68) scale(${bS.toFixed(3)})"><ellipse cx="0" cy="0" rx="170" ry="33" fill="#FDF2F8" stroke="${INK}" stroke-width="3.4"/>${svgText(0, 10, 'Blank edition', { size: 28 })}</g>`;
+
+            out += `<g opacity="${tOp.toFixed(3)}">
+              ${svgText(300, 166, 'The weird guy:', { size: 48 })}
+              ${svgMultiText(300, 244, ['Uh-oh, The interrupting', 'guy is here too!!!'], { size: 38, lineHeight: 44, fill: '#9D174D' })}
+            </g>`;
+
+            out += weirdGuy({ x: 205, y: gY, scale: 1.0, eyes: 'angry', mouth: 'open', t });
+            out += interruptingGuy({ x: 392, y: gY, scale: 1.0, mouth: 'open', t });
+
+            // Top interrupting laugh pair (bubble 2 bumps bubble 1!)
+            out += speechBubble({
+              cx: 185 + nudge1, cy: 368, rx: 94, ry: 44,
+              tailX: 205, tailY: 438,
+              lines: ['Heh heh...'],
+              fontSize: 25, scale: top1, rot: nudge1 * 0.35, fill: '#FFFFFF'
+            });
+            out += speechBubble({
+              cx: 388, cy: 360, rx: 98, ry: 46,
+              tailX: 392, tailY: 438,
+              lines: ['...heh heh'],
+              fontSize: 25, scale: top2, fill: '#FEF9C3', textColor: '#9D174D'
+            });
+
+            // Bottom interrupting exchange
+            out += speechBubble({
+              cx: 174 + nudge2, cy: 672, rx: 112, ry: 48,
+              tailX: 205, tailY: 608,
+              lines: ['Hey!!!', "Don't interru..."],
+              fontSize: 21, lineHeight: 24, scale: bot1, rot: nudge2 * 0.25, fill: '#FFFFFF'
+            });
+            out += speechBubble({
+              cx: 422, cy: 672, rx: 120, ry: 50,
+              tailX: 392, tailY: 608,
+              lines: ['...I think poop', 'is yummy!!!'],
+              fontSize: 21, lineHeight: 24, scale: bot2, fill: '#FCE7F3', textColor: '#9D174D'
+            });
+
+            out += `<g opacity="${aOp.toFixed(3)}">
+              ${svgText(300, 772, 'By: superbear1859', { size: 24 })}
+              ${svgText(300, 800, 'with copyright from the author of The Interrupting Guy', { size: 17, fill: '#64748B' })}
+            </g>`;
+            break;
+          }
+
+          case 1: { // PAGE 1 — "Hey!!! Stop interrupti..." / "...STOP!!!"
+            const capOp = invLerp(0.10, 0.48, t);
+            const cutS = easeOutBack(invLerp(1.00, 1.45, t));
+            const capShift = easeOutBack(invLerp(1.00, 1.35, t)) * -14;
+            if (t > 1.0 && t < 1.35) shakeX = Math.sin(t * 55) * 4;
+            out += `<g transform="translate(${capShift.toFixed(1)} 0)" opacity="${capOp.toFixed(3)}">
+              ${svgText(300, 96, 'Hey!!! Stop interrupti...', { size: 42, fill: '#2563EB' })}
+            </g>`;
+            out += weirdGuy({ x: 205, y: 545, scale: 1.2, eyes: 'angry', mouth: 'yell', arms: 'up', t });
+            out += interruptingGuy({ x: 408, y: 500, scale: 1.15, mouth: 'yell', arms: 'out', t });
+            out += speechBubble({
+              cx: 378, cy: 265, rx: 132, ry: 72,
+              tailX: 405, tailY: 382,
+              lines: ['...STOP!!!'],
+              fontSize: 44, scale: cutS, fill: '#FCE7F3', textColor: '#BE123C', spiky: true
+            });
+            break;
+          }
+
+          case 2: { // PAGE 2 — "Let's hatch a plan with no interrupting!!!" / "Okay!!!"
+            const b1 = easeOutBack(invLerp(0.15, 0.65, t));
+            const b2 = easeOutBack(invLerp(1.50, 1.98, t));
+            out += weirdGuy({ x: 185, y: 505, scale: 1.12, eyes: 'angry', mouth: 'open', t });
+            out += interruptingGuy({ x: 412, y: 512, scale: 1.1, mouth: 'open', arms: 'up', t });
+            out += speechBubble({
+              cx: 298, cy: 200, rx: 245, ry: 88,
+              tailX: 192, tailY: 385,
+              lines: ["Let's hatch a plan", 'with no interrupting!!!'],
+              fontSize: 32, lineHeight: 38, scale: b1, fill: '#FFFFFF'
+            });
+            out += speechBubble({
+              cx: 418, cy: 705, rx: 112, ry: 58,
+              tailX: 412, tailY: 608,
+              lines: ['Okay!!!'],
+              fontSize: 38, scale: b2, fill: '#F0FDF4', textColor: '#15803D'
+            });
+            break;
+          }
+
+          case 3: { // PAGE 3 — "Let's pl..." / "...No, no, no!!!" / "Heh heh!!!"
+            const capOp = invLerp(0.10, 0.45, t);
+            const cutS = easeOutBack(invLerp(0.80, 1.25, t));
+            const gigS = easeOutBack(invLerp(1.85, 2.30, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgText(215, 118, "Let's pl...", { size: 58, fill: '#2563EB' })}
+            </g>`;
+            out += interruptingGuy({ x: 205, y: 465, scale: 1.15, mouth: 'open', arms: 'up', t });
+            out += weirdGuy({ x: 405, y: 475, scale: 1.15, eyes: 'angry', mouth: 'open', t });
+            out += speechBubble({
+              cx: 382, cy: 245, rx: 156, ry: 64,
+              tailX: 252, tailY: 375,
+              lines: ['...No, no, no!!!'],
+              fontSize: 34, scale: cutS, rot: -5, fill: '#FCE7F3', textColor: '#9D174D'
+            });
+            out += speechBubble({
+              cx: 398, cy: 678, rx: 115, ry: 58,
+              tailX: 405, tailY: 575,
+              lines: ['Heh heh!!!'],
+              fontSize: 32, scale: gigS, fill: '#FEF9C3'
+            });
+            break;
+          }
+
+          case 4: { // PAGE 4 — "UGGGG...!!!" / "...Eat poop!!!"
+            const capS = easeOutBack(invLerp(0.10, 0.55, t));
+            const cutS = easeOutBack(invLerp(1.00, 1.48, t));
+            if (t < 0.7) shakeX = Math.sin(t * 50) * 5;
+            if (capS > 0.01) {
+              out += `<g transform="translate(275 118) scale(${capS.toFixed(3)})">
+                ${svgText(0, 0, 'UGGGG...!!!', { size: 68, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += interruptingGuy({ x: 192, y: 395, scale: 1.28, mouth: 'yell', arms: 'up', t });
+            out += weirdGuy({ x: 418, y: 445, scale: 1.15, eyes: 'angry', mouth: 'open', t });
+            out += speechBubble({
+              cx: 225, cy: 655, rx: 132, ry: 82,
+              tailX: 196, tailY: 505,
+              lines: ['...Eat', 'poop!!!'],
+              fontSize: 40, lineHeight: 46, scale: cutS, rot: -6, fill: '#FEF3C7', textColor: '#92400E'
+            });
+            break;
+          }
+
+          case 5: { // PAGE 5 — Leaning in close: "whisper whisper whisper..." / "okay!!!"
+            const wS = easeOutBack(invLerp(0.20, 0.78, t));
+            const okS = easeOutBack(invLerp(1.90, 2.38, t));
+            const lean = Math.sin(t * 10) * 2;
+            out += interruptingGuy({ x: 192, y: 465, scale: 1.05, arms: 'up', t });
+            out += weirdGuy({ x: 282 + lean, y: 468, scale: 1.05, rot: -10, eyes: 'angry', mouth: 'open', t });
+            out += speechBubble({
+              cx: 415, cy: 255, rx: 145, ry: 155,
+              tailX: 300, tailY: 382,
+              lines: ['whisper', 'whisper', 'whisper', 'whisper', 'whisper', 'whisper'],
+              fontSize: 28, lineHeight: 36, scale: wS, rot: -6, fill: '#F8FAFC', textColor: '#475569'
+            });
+            out += speechBubble({
+              cx: 325, cy: 678, rx: 165, ry: 68,
+              tailX: 200, tailY: 565,
+              lines: ['Okay!!!'],
+              fontSize: 42, scale: okS, fill: '#F0FDF4', textColor: '#15803D'
+            });
+            break;
+          }
+
+          case 6: { // PAGE 6 — Interrupting Guy kicks Weird Guy: "Kicking you to page 8!!!" + Kick!!! Zoom!!!
+            const bubS = easeOutBack(invLerp(0.12, 0.55, t));
+            const kickP = easeOutCubic(invLerp(1.00, 3.12, t));
+            const kicked = t >= 1.00;
+            const guyX = lerp(335, 575, kickP);
+            const guyY = lerp(520, 445, kickP);
+            const sfxS = easeOutBack(invLerp(1.02, 1.40, t));
+            if (t > 1.0 && t < 1.5) shakeX = Math.sin(t * 58) * 7;
+
+            out += interruptingGuy({ x: 170, y: 505, scale: 1.2, kick: kicked ? 'right' : null, arms: 'up', mouth: 'yell', t });
+            out += speechBubble({
+              cx: 215, cy: 185, rx: 168, ry: 88,
+              tailX: 175, tailY: 372,
+              lines: ['Kicking', 'you to page', '8!!!'],
+              fontSize: 34, lineHeight: 40, scale: bubS, fill: '#FCE7F3', textColor: '#9D174D'
+            });
+            if (kicked) {
+              out += `<g stroke="${INK}" stroke-width="3.6" stroke-linecap="round" opacity="0.75">
+                <line x1="${(guyX - 145).toFixed(1)}" y1="${(guyY - 22).toFixed(1)}" x2="${(guyX - 75).toFixed(1)}" y2="${(guyY - 12).toFixed(1)}"/>
+                <line x1="${(guyX - 155).toFixed(1)}" y1="${(guyY + 18).toFixed(1)}" x2="${(guyX - 82).toFixed(1)}" y2="${(guyY + 22).toFixed(1)}"/>
+              </g>`;
+            }
+            out += weirdGuy({ x: guyX, y: guyY, scale: 1.05, rot: kicked ? 88 : 0, eyes: kicked ? 'squint' : 'angry', mouth: 'yell', arms: 'flying', t });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(462 315) rotate(-14) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'Zoom!!!', { size: 54, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+              out += `<g transform="translate(355 660) rotate(-12) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'Kick!!!', { size: 64, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 8: { // PAGE 8 — Weird Guy crashes headfirst upside-down: "bonk!!!" + "Hooray!!!"
+            const fallP = easeOutBounce(invLerp(0.08, 0.72, t));
+            const guyY = lerp(-80, 682, fallP);
+            const bonkS = easeOutBack(invLerp(0.42, 0.85, t));
+            const bubS = easeOutBack(invLerp(1.15, 1.62, t));
+            if (t > 0.42 && t < 0.82) shakeY = Math.sin(t * 60) * 9;
+
+            out += `<g stroke="${INK}" stroke-width="3.6" stroke-linecap="round" opacity="0.72">
+              <line x1="262" y1="430" x2="262" y2="545"/>
+              <line x1="300" y1="412" x2="300" y2="532"/>
+              <line x1="338" y1="432" x2="338" y2="542"/>
+              <line x1="374" y1="448" x2="374" y2="545"/>
+            </g>`;
+            out += weirdGuy({ x: 318, y: guyY, scale: 1.15, rot: 180, eyes: 'angry', mouth: 'open', arms: 'out', t });
+            if (bonkS > 0.01) {
+              out += `<g transform="translate(480 735) rotate(-5) scale(${bonkS.toFixed(3)})">
+                ${svgText(0, 0, 'bonk!!!', { size: 56, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 155, cy: 655, rx: 108, ry: 66,
+              tailX: 262, tailY: 725,
+              lines: ['Hooray!!!'],
+              fontSize: 34, rot: -10, scale: bubS, fill: '#FEF9C3', textColor: '#15803D'
+            });
+            break;
+          }
+
+          case 9: { // PAGE 9 — Interrupting Guy on right kicks Weird Guy BACKWARDS: "to page 7!!!" + Kick!!! Zoom!!!
+            const bubS = easeOutBack(invLerp(0.12, 0.55, t));
+            const kickP = easeOutCubic(invLerp(1.00, 3.12, t));
+            const kicked = t >= 1.00;
+            const guyX = lerp(290, 92, kickP);
+            const guyY = lerp(575, 365, kickP);
+            const sfxS = easeOutBack(invLerp(1.02, 1.40, t));
+            if (t > 1.0 && t < 1.5) shakeX = Math.sin(t * 58) * 7;
+
+            out += interruptingGuy({ x: 435, y: 635, scale: 1.15, kick: kicked ? 'left' : null, arms: 'up', mouth: 'yell', t });
+            out += speechBubble({
+              cx: 485, cy: 365, rx: 95, ry: 112,
+              tailX: 455, tailY: 525,
+              lines: ['to', 'page', '7!!!'],
+              fontSize: 36, lineHeight: 42, scale: bubS, fill: '#FCE7F3', textColor: '#9D174D'
+            });
+            if (kicked) {
+              out += `<g stroke="${INK}" stroke-width="3.4" stroke-linecap="round" opacity="0.72">
+                <line x1="${(guyX + 80).toFixed(1)}" y1="${(guyY + 62).toFixed(1)}" x2="${(guyX + 135).toFixed(1)}" y2="${(guyY + 110).toFixed(1)}"/>
+                <line x1="${(guyX + 48).toFixed(1)}" y1="${(guyY + 86).toFixed(1)}" x2="${(guyX + 102).toFixed(1)}" y2="${(guyY + 135).toFixed(1)}"/>
+              </g>`;
+            }
+            out += weirdGuy({ x: guyX, y: guyY, scale: 1.05, rot: kicked ? -148 : 180, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(278 365) rotate(-18) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'Zoom!!!', { size: 52, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+              out += `<g transform="translate(345 485) rotate(-12) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'Kick!!!', { size: 58, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 7: { // PAGE 7 — Interrupting Guy on left kicks Weird Guy forward: "to page 10!!!" + "The plan is happening!!!"
+            const bubS = easeOutBack(invLerp(0.12, 0.55, t));
+            const kickP = easeOutCubic(invLerp(0.95, 3.15, t));
+            const kicked = t >= 0.95;
+            const guyX = lerp(310, 445, kickP);
+            const guyY = lerp(520, 395, kickP);
+            const sfxS = easeOutBack(invLerp(0.98, 1.38, t));
+            const planS = easeOutBack(invLerp(1.55, 2.05, t));
+            if (t > 0.95 && t < 1.45) shakeX = Math.sin(t * 58) * 7;
+
+            out += interruptingGuy({ x: 162, y: 585, scale: 1.15, kick: kicked ? 'right' : null, arms: 'up', mouth: 'yell', t });
+            out += speechBubble({
+              cx: 175, cy: 285, rx: 108, ry: 95,
+              tailX: 168, tailY: 455,
+              lines: ['to', 'page', '10!!!'],
+              fontSize: 36, lineHeight: 42, scale: bubS, fill: '#FCE7F3', textColor: '#9D174D'
+            });
+            out += weirdGuy({ x: guyX, y: guyY, scale: 1.05, rot: kicked ? 155 : 0, eyes: 'angry', mouth: 'open', arms: 'flying', t });
+            out += speechBubble({
+              cx: 392, cy: 675, rx: 148, ry: 88,
+              tailX: guyX - 18, tailY: guyY + 86,
+              lines: ['The plan', 'is happening!!!'],
+              fontSize: 30, lineHeight: 36, scale: planS, fill: '#FEF9C3', textColor: '#15803D'
+            });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(468 212) rotate(-20) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'Zoom!!!', { size: 50, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+              out += `<g transform="translate(328 505) rotate(-14) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'Kick!!!', { size: 54, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 10: { // PAGE 10 — "Hoo..." / "Hooray!!!"
+            const b1 = easeOutBack(invLerp(0.20, 0.65, t));
+            const b2 = easeOutBack(invLerp(0.92, 1.38, t));
+            const nudge = easeOutBack(invLerp(0.92, 1.30, t)) * -12;
+            out += weirdGuy({ x: 195, y: 555, scale: 1.15, eyes: 'angry', mouth: 'open', arms: 'up', t });
+            out += interruptingGuy({ x: 425, y: 535, scale: 1.08, arms: 'up', mouth: 'yell', t });
+            out += speechBubble({
+              cx: 210 + nudge, cy: 305, rx: 112, ry: 66,
+              tailX: 198, tailY: 428,
+              lines: ['Hoo...'],
+              fontSize: 40, rot: nudge * 0.3, scale: b1, fill: '#FFFFFF'
+            });
+            out += speechBubble({
+              cx: 432, cy: 315, rx: 126, ry: 66,
+              tailX: 425, tailY: 422,
+              lines: ['Hooray!!!'],
+              fontSize: 38, scale: b2, fill: '#FCE7F3', textColor: '#9D174D'
+            });
+            break;
+          }
+
+          case 11: { // PAGE 11 — "Ggg..." / "Let's play!!!"
+            const b1 = easeOutBack(invLerp(0.20, 0.65, t));
+            const b2 = easeOutBack(invLerp(0.92, 1.38, t));
+            const nudge = easeOutBack(invLerp(0.92, 1.30, t)) * -10;
+            out += weirdGuy({ x: 195, y: 535, scale: 1.15, eyes: 'angry', mouth: 'open', t });
+            out += interruptingGuy({ x: 438, y: 515, scale: 1.05, arms: 'out', mouth: 'open', t });
+            out += speechBubble({
+              cx: 210 + nudge, cy: 285, rx: 108, ry: 66,
+              tailX: 198, tailY: 408,
+              lines: ['Ggg...'],
+              fontSize: 40, rot: nudge * 0.3, scale: b1, fill: '#FFFFFF'
+            });
+            out += speechBubble({
+              cx: 432, cy: 278, rx: 128, ry: 78,
+              tailX: 438, tailY: 405,
+              lines: ["Let's", 'play!!!'],
+              fontSize: 36, lineHeight: 42, scale: b2, fill: '#FEF9C3', textColor: '#15803D'
+            });
+            break;
+          }
+
+          case 12: { // PAGE 12 — GIANT RAGE HEAD: "HOW MANY TIMES DO I HAVE TO TELL YOU TO NOT INTERRUPT!!!"
+            const grow = lerp(1.0, 2.02, easeOutBack(invLerp(0.15, 0.85, t)));
+            const bubS = easeOutBack(invLerp(0.55, 1.05, t));
+            if (t > 0.25 && t < 2.1) {
+              shakeX = Math.sin(t * 62) * 9;
+              shakeY = Math.cos(t * 56) * 7;
+            }
+            const headPulse = 1 + Math.sin(t * 32) * 0.03;
+
+            // Tiny body underneath a MASSIVE screaming Weird Guy head!
+            out += `<g transform="translate(215 715)">
+              <path d="M -5 30 L -22 76 M 5 30 L 22 76" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+              <path d="M -2 -20 C -16 -12, -16 24, 0 34 C 15 24, 15 -12, 2 -20 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6"/>
+              <path d="M -11 2 L -52 -8 M 11 2 L 52 -8" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+              <!-- Giant inflated head! -->
+              <g transform="translate(0 -185) scale(${(grow * headPulse).toFixed(3)})">
+                <path d="M 0 -76 C 48 -78, 72 -44, 70 0 C 72 44, 44 74, 0 74 C -44 74, -72 44, -70 0 C -72 -44, -48 -78, 0 -76 Z"
+                      fill="#FFF" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>
+                <!-- Iconic V-shaped angry eyebrows (massive!) -->
+                <path d="M -24 -116 L 0 -58 L 24 -118" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <!-- Angry eyes -->
+                <path d="M -18 -54 L -16 -30 M 18 -54 L 16 -30" stroke="${INK}" stroke-width="3.0" stroke-linecap="round"/>
+                <!-- Huge gaping dark screaming mouth -->
+                <ellipse cx="0" cy="18" rx="34" ry="44" fill="${INK}"/>
+                <ellipse cx="0" cy="40" rx="18" ry="12" fill="#DC2626" opacity="0.85"/>
+              </g>
+            </g>`;
+
+            // Tiny stunned Interrupting Guy on the right
+            out += interruptingGuy({ x: 495, y: 595, scale: 0.92, arms: 'out', mouth: 'open', t });
+
+            // Massive screaming speech bubble across top
+            out += speechBubble({
+              cx: 312, cy: 140, rx: 262, ry: 114,
+              tailX: 215, tailY: 310,
+              lines: ['HOW MANY TIMES', 'DO I HAVE TO TELL YOU', 'TO NOT INTERRUPT!!!'],
+              fontSize: 28, lineHeight: 35, scale: bubS, fill: '#FEF2F2', textColor: '#B91C1C', spiky: true
+            });
+            break;
+          }
+
+          case 13: { // PAGE 13 — Dead awkward silence... then calmly: "2!!!"
+            const twoS = easeOutBack(invLerp(1.20, 1.65, t));
+            out += weirdGuy({ x: 192, y: 535, scale: 1.15, eyes: 'angry', mouth: 'open', arms: 'down', t });
+            out += interruptingGuy({ x: 418, y: 540, scale: 1.15, arms: 'out', mouth: 'open', t });
+            out += speechBubble({
+              cx: 418, cy: 300, rx: 110, ry: 68,
+              tailX: 418, tailY: 412,
+              lines: ['2!!!'],
+              fontSize: 54, scale: twoS, fill: '#FEF9C3', textColor: '#1D4ED8'
+            });
+            break;
+          }
+
+          case 14: { // PAGE 14 — "I was not asking for the answ..." / "...Not answer!!!"
+            const b1 = easeOutBack(invLerp(0.18, 0.65, t));
+            const b2 = easeOutBack(invLerp(1.30, 1.75, t));
+            const nudge = easeOutBack(invLerp(1.30, 1.68, t)) * -10;
+            out += weirdGuy({ x: 182, y: 540, scale: 1.15, eyes: 'angry', mouth: 'open', t });
+            out += interruptingGuy({ x: 422, y: 532, scale: 1.18, mouth: 'open', t });
+            out += speechBubble({
+              cx: 198 + nudge, cy: 225, rx: 162, ry: 102,
+              tailX: 185, tailY: 405,
+              lines: ['I was not', 'asking for', 'the answ...'],
+              fontSize: 32, lineHeight: 38, rot: nudge * 0.25, scale: b1, fill: '#FFFFFF'
+            });
+            out += speechBubble({
+              cx: 432, cy: 292, rx: 142, ry: 62,
+              tailX: 422, tailY: 402,
+              lines: ['...Not answer!!!'],
+              fontSize: 28, scale: b2, fill: '#FCE7F3', textColor: '#9D174D'
+            });
+            break;
+          }
+
+          case 15: { // PAGE 15 — "The End" + "Uung..." / "...Not angry!!!"
+            const endS = easeOutBack(invLerp(0.10, 0.65, t));
+            const b1 = easeOutBack(invLerp(1.10, 1.55, t));
+            const b2 = easeOutBack(invLerp(1.82, 2.28, t));
+            const nudge = easeOutBack(invLerp(1.82, 2.18, t)) * -10;
+
+            if (endS > 0.01) {
+              out += `<g transform="translate(300 265) scale(${endS.toFixed(3)})">
+                ${svgText(0, 0, 'The End', { size: 100, fill: INK })}
+              </g>`;
+            }
+            out += weirdGuy({ x: 205, y: 615, scale: 1.15, eyes: 'angry', mouth: 'open', t });
+            out += interruptingGuy({ x: 412, y: 635, scale: 1.05, arms: 'out', mouth: 'open', t });
+            out += speechBubble({
+              cx: 192 + nudge, cy: 425, rx: 112, ry: 52,
+              tailX: 205, tailY: 492,
+              lines: ['Uung...'],
+              fontSize: 34, rot: nudge * 0.25, scale: b1, fill: '#FFFFFF'
+            });
+            out += speechBubble({
+              cx: 418, cy: 448, rx: 145, ry: 56,
+              tailX: 412, tailY: 518,
+              lines: ['...Not angry!!!'],
+              fontSize: 30, scale: b2, fill: '#FCE7F3', textColor: '#9D174D'
+            });
+            out += svgText(300, 74, 'By: superbear1859', { size: 22, fill: '#64748B', opacity: invLerp(2.2, 2.8, t) });
+            break;
+          }
+        }
+
+        return wrapPanel(out, {
+          panelNum: pageNum === 0 ? null : pageNum,
+          shakeX,
+          shakeY,
+          bg,
+          paper: PAPER_STYLE,
+          idPrefix: 'v' + VOLUME_ID
+        });
+      }
+
+      // Playback renderer (story order with rapid page-flip transitions!)
+      function renderPlaybackScene(sceneIdx, localT) {
+        const s = SCENES[sceneIdx];
+        return renderComicPage(s.pageNum, localT, s.duration, true);
+      }
+
+      K.mountVolume({
+        id: VOLUME_ID,
+        number: 14,
+        title: 'Uh-oh, The Interrupting Guy Is Here Too!!!',
+        edition: 'Blank Edition',
+        author: 'superbear1859',
+        scenes: SCENES,
+        audioCues: AUDIO_CUES,
+        customSfx,
+        renderScene: renderPlaybackScene
+      });
+
+      // Override window.WeirdGuyVolume for assets/print.js so physical Fold & Staple Booklets
+      // print in TRUE NUMERICAL PAGE ORDER (Cover, 1..15) so readers physically flip 6 -> 8 -> 9 -> 7 -> 10!
+      const PRINT_SCENES = SCENES.slice().sort((a, b) => a.pageNum - b.pageNum);
+      window.WeirdGuyVolume = {
+        id: VOLUME_ID,
+        number: 14,
+        title: 'Uh-oh, The Interrupting Guy Is Here Too!!!',
+        edition: 'Blank Edition',
+        author: 'superbear1859',
+        scenes: PRINT_SCENES,
+        renderScene: function (idx, localT) {
+          const s = PRINT_SCENES[idx];
+          return renderComicPage(s.pageNum, localT, s.duration, false);
+        }
+      };
+    })();
+  </script>
+  <script src="../../assets/print.js?v=3"></script>
+</body>
+</html>
