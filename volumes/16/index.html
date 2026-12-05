@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Weird Guy #16: Invisibility!!! — Animated Comic by superbear1859</title>
+  <link rel="stylesheet" href="../../assets/reader.css?v=2" />
+</head>
+<body>
+  <div class="wrap">
+    <nav id="seriesNav" class="series-nav" aria-label="Series navigation"></nav>
+
+    <div class="topbar">
+      <div>
+        <div class="title-row">
+          <span class="badge-num" style="background: #60A5FA; color: #FFFFFF;">#16</span>
+          <h1>The Weird Guy: Invisibility!!!</h1>
+        </div>
+        <div class="subtitle">Blank Edition &bull; By superbear1859 &bull; Animated Comic with Cartoon SFX</div>
+      </div>
+      <div class="meta-row">
+        <span id="sceneBadge" class="pill-badge">Cover &bull; 1 / 16</span>
+        <span id="timeReadout" class="time-txt">0:00 / 1:00</span>
+      </div>
+    </div>
+
+    <div class="card stage-wrap">
+      <div class="comic-stage-shell" id="stageContainer" title="Click to Play / Pause">
+        <div id="stage" style="width:100%;height:100%;"></div>
+        <div id="playOverlay">
+          <button id="overlayPlayBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            Watch Animated Comic #16 (with Sound!)
+          </button>
+          <span class="overlay-hint">Click anywhere or press Space</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input id="scrubber" type="range" min="0" max="1000" value="0" step="1" aria-label="Animation timeline" />
+        <div class="btn-bar">
+          <div class="btn-group">
+            <button id="btnPlay" class="btn-primary"><span id="playIcon">&#9654;</span><span id="playLabel">Play</span></button>
+            <button id="btnRestart" class="btn-sec" title="Restart from Cover">&#8634; Restart</button>
+            <button id="btnPrev" class="btn-sec" title="Previous Panel (Left Arrow)">&#9664; Prev</button>
+            <button id="btnNext" class="btn-sec" title="Next Panel (Right Arrow)">Next &#9654;</button>
+          </div>
+          <div class="btn-group">
+            <label class="speed-lbl">Speed
+              <select id="speedSelect">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+              </select>
+            </label>
+            <button id="btnMute" class="btn-sec" title="Toggle Sound Effects (M)">&#128266; Sound On</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid-head">
+        <span>Jump to Panel</span>
+        <span>Shortcuts: Space (Play) &bull; &larr;/&rarr; (Panels) &bull; M (Mute)</span>
+      </div>
+      <div id="sceneGrid"></div>
+    </div>
+
+    <div id="bottomVolNav" class="bottom-vol-nav"></div>
+  </div>
+
+  <script src="../../assets/nav.js?v=3" data-volume-id="16"></script>
+  <script src="../../assets/comic-kit.js?v=1"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const K = window.WeirdGuyKit;
+      const {
+        INK, PAPER, clamp, lerp, invLerp, easeOutCubic, easeInOutCubic, easeOutBack, easeOutBounce,
+        svgText, svgMultiText, speechBubble, handArrow, wrapPanel, weirdGuy, poofCloud
+      } = K;
+
+      const VOLUME_ID = '16';
+      const PAPER_STYLE = 'blank';
+
+      const SCENES = [
+        { id: 'cover',   panelNum: null, title: 'Cover',                  duration: 4.0 },
+        { id: 'panel1',  panelNum: 1,    title: 'Magic Spell 67!',        duration: 3.6 },
+        { id: 'panel2',  panelNum: 2,    title: 'Dashed Invisible!',      duration: 4.4 },
+        { id: 'panel3',  panelNum: 3,    title: 'Bonk! Ouch!!!',          duration: 3.5 },
+        { id: 'panel4',  panelNum: 4,    title: 'No Invisible Spell!',    duration: 3.7 },
+        { id: 'panel5',  panelNum: 5,    title: 'Yahhhh!!!',              duration: 3.3 },
+        { id: 'panel6',  panelNum: 6,    title: 'Crash! Bonk!!!',         duration: 3.6 },
+        { id: 'panel7',  panelNum: 7,    title: 'Boing! Come Out!',       duration: 3.6 },
+        { id: 'panel8',  panelNum: 8,    title: 'Invisible Spring!',      duration: 3.7 },
+        { id: 'panel9',  panelNum: 9,    title: 'Boing!!!!!',             duration: 3.5 },
+        { id: 'panel10', panelNum: 10,   title: 'Clonk! Wall! Ow!',       duration: 3.7 },
+        { id: 'panel11', panelNum: 11,   title: 'Not Invisible World!',   duration: 3.8 },
+        { id: 'panel12', panelNum: 12,   title: 'Oh!!! Visible!',         duration: 3.5 },
+        { id: 'panel13', panelNum: 13,   title: 'Boing! Argggh!!!',       duration: 3.7 },
+        { id: 'panel14', panelNum: 14,   title: 'Infinite Water!',        duration: 3.8 },
+        { id: 'panel15', panelNum: 15,   title: 'The End / Shhhh!!!',     duration: 4.6 }
+      ];
+
+      const AUDIO_CUES = [
+        { sceneIdx: 0,  localT: 0.08, type: 'intro_jingle' },
+        { sceneIdx: 0,  localT: 0.72, type: 'bonk' },
+        { sceneIdx: 0,  localT: 1.45, type: 'weird_talk', count: 6, pitch: 580 },
+        { sceneIdx: 1,  localT: 0.12, type: 'narrator_talk', count: 8, pitch: 210 },
+        { sceneIdx: 1,  localT: 1.45, type: 'magic_poof' },
+        { sceneIdx: 2,  localT: 0.12, type: 'narrator_talk', count: 8, pitch: 205 },
+        { sceneIdx: 2,  localT: 1.35, type: 'zoing' },
+        { sceneIdx: 2,  localT: 1.95, type: 'weird_talk', count: 3, pitch: 620 },
+        { sceneIdx: 3,  localT: 0.45, type: 'bonk' },
+        { sceneIdx: 3,  localT: 1.25, type: 'weird_talk', count: 2, pitch: 540 },
+        { sceneIdx: 4,  localT: 0.12, type: 'narrator_talk', count: 8, pitch: 210 },
+        { sceneIdx: 4,  localT: 1.45, type: 'magic_poof' },
+        { sceneIdx: 5,  localT: 0.25, type: 'weird_yell', pitch: 660 },
+        { sceneIdx: 5,  localT: 0.75, type: 'zoing' },
+        { sceneIdx: 6,  localT: 0.35, type: 'crash_bonk' },
+        { sceneIdx: 7,  localT: 0.25, type: 'boing' },
+        { sceneIdx: 7,  localT: 1.10, type: 'weird_yell', pitch: 640 },
+        { sceneIdx: 8,  localT: 0.55, type: 'bonk' },
+        { sceneIdx: 9,  localT: 0.35, type: 'boing' },
+        { sceneIdx: 10, localT: 0.45, type: 'bonk' },
+        { sceneIdx: 10, localT: 1.15, type: 'weird_talk', count: 2, pitch: 540 },
+        { sceneIdx: 11, localT: 0.12, type: 'narrator_talk', count: 8, pitch: 210 },
+        { sceneIdx: 11, localT: 1.45, type: 'magic_poof' },
+        { sceneIdx: 12, localT: 0.25, type: 'ding' },
+        { sceneIdx: 12, localT: 0.95, type: 'weird_talk', count: 2, pitch: 610 },
+        { sceneIdx: 13, localT: 0.35, type: 'boing' },
+        { sceneIdx: 13, localT: 0.95, type: 'rage_arggh' },
+        { sceneIdx: 14, localT: 0.30, type: 'thud' },
+        { sceneIdx: 14, localT: 1.20, type: 'weird_talk', count: 3, pitch: 630 },
+        { sceneIdx: 15, localT: 0.15, type: 'water_splash' },
+        { sceneIdx: 15, localT: 0.65, type: 'ocean_wave' },
+        { sceneIdx: 15, localT: 1.25, type: 'outro_jingle' },
+        { sceneIdx: 15, localT: 2.15, type: 'underwater_bubbles' }
+      ];
+
+      function customSfx(cue, audio) {
+        if (cue.type === 'bonk') {
+          audio.playSweep(420, 110, 0.16, 'triangle', 0.28);
+          audio.playSweep(185, 58, 0.22, 'sine', 0.26, 0.04);
+          audio.playNoise(0.09, 0.18, 700, 'lowpass');
+          return true;
+        }
+        if (cue.type === 'crash_bonk') {
+          audio.playNoise(0.32, 0.30, 900, 'bandpass');
+          audio.playSweep(340, 62, 0.34, 'sawtooth', 0.24);
+          audio.playTone(190, 0.14, 'square', 0.16, 0.05);
+          return true;
+        }
+        return false;
+      }
+
+      // =====================================================================
+      // VOLUME-SPECIFIC HELPERS: Invisible Dashed Weird Guy, Tree, Spring, Ceiling
+      // =====================================================================
+
+      // Invisible Weird Guy drawn with crisp dashed lines (Panels 2 & 3!)
+      function dashedWeirdGuy(opts = {}) {
+        const { x = 180, y = 580, scale = 1, rot = 0, t = 0 } = opts;
+        const hw = Math.sin(t * 14) * 2;
+        const dash = 'stroke-dasharray="9 6"';
+        const col = '#475569';
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="0.88">
+          <path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${col}" stroke-width="3.4" ${dash} stroke-linecap="round" fill="none"/>
+          <path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#EFF6FF" fill-opacity="0.35" stroke="${col}" stroke-width="3.4" ${dash}/>
+          <path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${col}" stroke-width="3.4" ${dash} stroke-linecap="round"/>
+          <path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z"
+                fill="#EFF6FF" fill-opacity="0.35" stroke="${col}" stroke-width="3.6" ${dash}/>
+          <path d="M ${(-18 + hw * 0.4).toFixed(1)} -124 L -1 -90 L ${(19 + hw * 0.4).toFixed(1)} -126" fill="none" stroke="${col}" stroke-width="3.6" ${dash} stroke-linecap="round"/>
+          <path d="M -12 -75 L -11 -56 M 12 -75 L 13 -56" stroke="${col}" stroke-width="3.4" stroke-linecap="round"/>
+          <ellipse cx="0" cy="-36" rx="11" ry="16" fill="none" stroke="${col}" stroke-width="3.2" stroke-dasharray="5 4"/>
+        </g>`;
+      }
+
+      // Hand-drawn tree (invisible dashed outline in Panels 2–10; solid green/brown in Panels 12–15!)
+      function cartoonTree({ x = 445, y = 550, scale = 1, rot = 0, invisible = true }) {
+        const dash = invisible ? 'stroke-dasharray="11 8"' : '';
+        const strokeCol = invisible ? '#64748B' : INK;
+        const trunkFill = invisible ? '#EFF6FF' : '#92400E';
+        const crownFill = invisible ? '#EFF6FF' : '#22C55E';
+        const fOp = invisible ? '0.28' : '1';
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})">
+          <path d="M -38 140 L -42 -48 L 42 -48 L 38 140 Z"
+                fill="${trunkFill}" fill-opacity="${fOp}" stroke="${strokeCol}" stroke-width="3.6" ${dash} stroke-linejoin="round"/>
+          <path d="M -52 -44 C -96 -46, -98 -118, -42 -124 C -34 -182, 34 -182, 42 -124 C 98 -118, 96 -46, 52 -44 Z"
+                fill="${crownFill}" fill-opacity="${fOp}" stroke="${strokeCol}" stroke-width="3.6" ${dash} stroke-linejoin="round"/>
+        </g>`;
+      }
+
+      // Coiled bouncy spring (invisible dashed in Panels 8–10; solid steel in Panels 12–15!)
+      function coilSpring({ x = 415, y = 710, scale = 1, rot = 0, stretch = 1, invisible = true }) {
+        const loops = 4;
+        const totalH = 115 * stretch;
+        const step = totalH / loops;
+        let d = `M -34 0`;
+        for (let i = 0; i < loops; i++) {
+          const y0 = -i * step;
+          const ym = -(i + 0.5) * step;
+          const y1 = -(i + 1) * step;
+          d += ` C 48 ${y0.toFixed(1)}, 48 ${ym.toFixed(1)}, -34 ${ym.toFixed(1)} C -48 ${ym.toFixed(1)}, -48 ${y1.toFixed(1)}, 34 ${y1.toFixed(1)}`;
+        }
+        const dash = invisible ? 'stroke-dasharray="8 6"' : '';
+        const col = invisible ? '#64748B' : '#334155';
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})">
+          <path d="${d}" fill="none" stroke="${col}" stroke-width="${invisible ? 3.2 : 5.2}" ${dash} stroke-linecap="round" stroke-linejoin="round"/>
+        </g>`;
+      }
+
+      // Ceiling wall + optional "infinite water" hatch with on/off switch (Panels 10, 12–15)
+      function ceilingWall({ y = 112, invisible = false, hatch = false, hatchOn = false }) {
+        if (invisible) {
+          return `<line x1="20" y1="${y}" x2="580" y2="${y}" stroke="#64748B" stroke-width="3.6" stroke-dasharray="12 9" stroke-linecap="round"/>`;
+        }
+        if (!hatch) {
+          return `<line x1="20" y1="${y}" x2="580" y2="${y}" stroke="${INK}" stroke-width="4.4" stroke-linecap="round"/>`;
+        }
+        const switchBg = hatchOn ? '#22C55E' : '#EF4444';
+        const switchTxt = hatchOn ? 'ON' : 'OFF';
+        return `<g>
+          <line x1="20" y1="${y}" x2="142" y2="${y}" stroke="${INK}" stroke-width="4.4" stroke-linecap="round"/>
+          <line x1="292" y1="${y}" x2="580" y2="${y}" stroke="${INK}" stroke-width="4.4" stroke-linecap="round"/>
+          <!-- Infinite Water Hatch -->
+          <ellipse cx="217" cy="${y}" rx="74" ry="20" fill="${hatchOn ? '#0284C7' : '#1E293B'}" stroke="${INK}" stroke-width="3.8"/>
+          ${svgMultiText(217, y - 50, ['infinite', 'water'], { size: 28, lineHeight: 30, fill: '#0369A1' })}
+          <!-- Little ON/OFF switch beside the hatch -->
+          <rect x="296" y="${y - 34}" width="64" height="34" rx="8" fill="${switchBg}" stroke="${INK}" stroke-width="2.8"/>
+          ${svgText(328, y - 10, switchTxt, { size: 20, fill: '#FFFFFF' })}
+        </g>`;
+      }
+
+      // =====================================================================
+      // DETERMINISTIC SCENE RENDERER (Cover + Panels 1–15)
+      // =====================================================================
+      function renderScene(sceneIdx, localT) {
+        const s = SCENES[sceneIdx];
+        const t = clamp(localT, 0, s.duration);
+        let out = '', shakeX = 0, shakeY = 0, bg = PAPER;
+
+        switch (sceneIdx) {
+          case 0: { // COVER — "#16 Blank edition The weird guy: Invisibility!!!" + upside-down crash from Book 15!
+            const bS = easeOutBack(invLerp(0.05, 0.45, t));
+            const tOp = invLerp(0.16, 0.52, t);
+            const fallP = easeOutBounce(invLerp(0.35, 0.98, t));
+            const guyY = lerp(-80, 725, fallP);
+            const bonkS = easeOutBack(invLerp(0.68, 1.08, t));
+            const bubS = easeOutBack(invLerp(1.38, 1.88, t));
+            const aOp = invLerp(2.1, 2.6, t);
+            if (t > 0.68 && t < 1.08) shakeY = Math.sin(t * 60) * 8;
+
+            out += `<g transform="translate(76 68) scale(${bS.toFixed(3)})"><circle cx="0" cy="0" r="36" fill="#60A5FA" stroke="${INK}" stroke-width="3.6"/>${svgText(0, 11, '#16', { size: 30, fill: '#FFFFFF' })}</g>`;
+            out += `<g transform="translate(338 68) scale(${bS.toFixed(3)})"><ellipse cx="0" cy="0" rx="172" ry="33" fill="#EFF6FF" stroke="${INK}" stroke-width="3.4"/>${svgText(0, 10, 'Blank edition', { size: 28 })}</g>`;
+            out += `<g opacity="${tOp.toFixed(3)}">
+              ${svgText(300, 185, 'The weird guy:', { size: 54 })}
+              ${svgText(300, 260, 'Invisibility!!!', { size: 54, fill: '#1D4ED8' })}
+            </g>`;
+
+            // Faint invisible dashed silhouette echo in the center as a tease!
+            out += `<circle cx="300" cy="435" r="46" fill="none" stroke="#94A3B8" stroke-width="2.6" stroke-dasharray="8 6" opacity="0.45"/>`;
+
+            // Vertical crash lines + upside-down Weird Guy landing from Book 15!
+            if (t > 0.35) {
+              out += `<g stroke="${INK}" stroke-width="3.4" stroke-linecap="round" opacity="0.72">
+                <line x1="255" y1="525" x2="255" y2="625"/>
+                <line x1="292" y1="510" x2="292" y2="618"/>
+                <line x1="330" y1="528" x2="330" y2="624"/>
+              </g>`;
+              out += weirdGuy({ x: 295, y: guyY, scale: 1.0, rot: 180, eyes: 'angry', mouth: 'open', arms: 'out', t });
+            }
+            if (bonkS > 0.01) {
+              out += `<g transform="translate(468 655) rotate(-14) scale(${bonkS.toFixed(3)})">
+                ${svgText(0, 0, 'bonk!!!', { size: 58, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 152, cy: 675, rx: 122, ry: 88,
+              tailX: 252, tailY: 740,
+              lines: ['I came', 'from the end', 'of book 15!!!'],
+              fontSize: 25, lineHeight: 30, scale: bubS, fill: '#FEF9C3', textColor: '#1D4ED8'
+            });
+            out += `<g opacity="${aOp.toFixed(3)}">${svgText(300, 325, 'By: superbear1859', { size: 24, fill: '#64748B' })}</g>`;
+            break;
+          }
+
+          case 1: { // PANEL 1 — "poo pee poof / 67 this is a / magic spell!!!" + "poof!!!"
+            const capOp = invLerp(0.08, 0.65, t);
+            const poofS = easeOutBack(invLerp(1.38, 1.95, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgMultiText(300, 178, ['poo pee poof', '67 this is a', 'magic spell!!!'], { size: 54, lineHeight: 66, fill: '#7C3AED' })}
+            </g>`;
+            out += poofCloud({ x: 300, y: 555, scale: 1.55 * poofS, label: 'poof!!!', fill: '#F3E8FF', textColor: '#7C3AED', fontSize: 54 });
+            break;
+          }
+
+          case 2: { // PANEL 2 — "[Note: the reader can see things that are invisible and they will be dashed lines]" + dashed Weird Guy running toward dashed tree!
+            const noteOp = invLerp(0.08, 0.55, t);
+            const runP = easeOutCubic(invLerp(1.15, 3.0, t));
+            const guyX = lerp(95, 225, runP);
+            const bubS = easeOutBack(invLerp(1.85, 2.35, t));
+
+            out += `<g opacity="${noteOp.toFixed(3)}">
+              <rect x="28" y="34" width="544" height="252" rx="18" fill="#EFF6FF" stroke="#3B82F6" stroke-width="3" stroke-dasharray="10 6"/>
+              ${svgMultiText(300, 162, ['[Note: the reader', 'can see things', 'that are invisible', 'and they will', 'be dashed lines]'], { size: 36, lineHeight: 44, fill: '#1E3A8A' })}
+            </g>`;
+
+            // Speed lines behind running dashed Weird Guy
+            out += `<g stroke="#64748B" stroke-width="3.2" stroke-linecap="round" opacity="0.72">
+              <line x1="${(guyX - 108).toFixed(1)}" y1="538" x2="${(guyX - 58).toFixed(1)}" y2="544"/>
+              <line x1="${(guyX - 118).toFixed(1)}" y1="572" x2="${(guyX - 64).toFixed(1)}" y2="574"/>
+              <line x1="${(guyX - 102).toFixed(1)}" y1="608" x2="${(guyX - 55).toFixed(1)}" y2="604"/>
+            </g>`;
+            out += dashedWeirdGuy({ x: guyX, y: 575, scale: 1.05, rot: 8, t });
+            out += speechBubble({
+              cx: 315, cy: 405, rx: 108, ry: 52,
+              tailX: guyX + 26, tailY: 485,
+              lines: ['Running!!!'],
+              fontSize: 30, scale: bubS, fill: '#FFFFFF'
+            });
+            out += `<g transform="translate(185 752) rotate(-8)">
+              ${svgText(0, 0, 'zzoom!!!', { size: 54, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+            </g>`;
+
+            // Invisible dashed tree on the right with label arrow "a tree"
+            out += cartoonTree({ x: 472, y: 565, scale: 1.0, invisible: true });
+            out += handArrow(472, 745, 472, 708, 472, 725, '#475569', 3);
+            out += svgText(472, 782, 'a tree', { size: 30, fill: '#475569' });
+            break;
+          }
+
+          case 3: { // PANEL 3 — Dashed Weird Guy smacks into dashed tree: "bonk!!!" + "ouch!!!"
+            const hitP = easeOutCubic(invLerp(0.10, 0.55, t));
+            const guyX = lerp(175, 345, hitP);
+            const bonkS = easeOutBack(invLerp(0.42, 0.85, t));
+            const ouchS = easeOutBack(invLerp(1.18, 1.65, t));
+            if (t > 0.42 && t < 0.82) shakeX = Math.sin(t * 60) * 8;
+
+            out += cartoonTree({ x: 465, y: 475, scale: 1.08, invisible: true });
+            out += dashedWeirdGuy({ x: guyX, y: 555, scale: 1.05, rot: t > 0.42 ? -18 : 10, t });
+            if (bonkS > 0.01) {
+              out += `<g transform="translate(175 628) rotate(-12) scale(${bonkS.toFixed(3)})">
+                ${svgText(0, 0, 'bonk!!!', { size: 64, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 358, cy: 742, rx: 108, ry: 52,
+              tailX: guyX, tailY: 642,
+              lines: ['ouch!!!'],
+              fontSize: 34, scale: ouchS, fill: '#FEF9C3', textColor: '#92400E'
+            });
+            break;
+          }
+
+          case 4: { // PANEL 4 — "the opposite of the cover / this is no invisible magic spell!!!" + "poof!!!" + still-invisible tree!
+            const capOp = invLerp(0.08, 0.65, t);
+            const poofS = easeOutBack(invLerp(1.38, 1.95, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgMultiText(300, 178, ['the opposite', 'of the cover', 'this is no', 'invisible magic', 'spell!!!'], { size: 44, lineHeight: 52, fill: '#7C3AED' })}
+            </g>`;
+            out += poofCloud({ x: 205, y: 580, scale: 1.25 * poofS, label: 'poof!!!', fill: '#F3E8FF', textColor: '#7C3AED', fontSize: 46 });
+            out += cartoonTree({ x: 468, y: 565, scale: 1.05, invisible: true });
+            break;
+          }
+
+          case 5: { // PANEL 5 — Visible solid Weird Guy sprints right yelling "yahhhh!!!" straight at the invisible tree!
+            const runP = easeOutCubic(invLerp(0.15, 2.3, t));
+            const guyX = lerp(120, 275, runP);
+            const bubS = easeOutBack(invLerp(0.20, 0.68, t));
+
+            out += `<g stroke="${INK}" stroke-width="3.6" stroke-linecap="round" opacity="0.72">
+              <line x1="${(guyX - 110).toFixed(1)}" y1="535" x2="${(guyX - 58).toFixed(1)}" y2="545"/>
+              <line x1="${(guyX - 120).toFixed(1)}" y1="575" x2="${(guyX - 62).toFixed(1)}" y2="578"/>
+              <line x1="${(guyX - 102).toFixed(1)}" y1="618" x2="${(guyX - 55).toFixed(1)}" y2="612"/>
+            </g>`;
+            out += weirdGuy({ x: guyX, y: 585, scale: 1.15, rot: 10, eyes: 'angry', mouth: 'yell', arms: 'out', t });
+            out += speechBubble({
+              cx: 285, cy: 235, rx: 158, ry: 92,
+              tailX: guyX + 10, tailY: 455,
+              lines: ['yahhhh!!!'],
+              fontSize: 48, rot: -12, scale: bubS, fill: '#FEF9C3', textColor: '#DC2626'
+            });
+            out += cartoonTree({ x: 465, y: 565, scale: 1.12, invisible: true });
+            break;
+          }
+
+          case 6: { // PANEL 6 — Visible Weird Guy smashes into invisible tree: "crash!!!" + "bonk!!!"
+            const hitP = easeOutCubic(invLerp(0.05, 0.42, t));
+            const guyX = lerp(165, 318, hitP);
+            const sfxS = easeOutBack(invLerp(0.32, 0.78, t));
+            if (t > 0.32 && t < 0.85) {
+              shakeX = Math.sin(t * 62) * 10;
+              shakeY = Math.cos(t * 54) * 7;
+            }
+            out += cartoonTree({ x: 462, y: 550, scale: 1.12, invisible: true });
+            out += weirdGuy({ x: guyX, y: 565, scale: 1.1, rot: t > 0.32 ? 128 : 15, eyes: 'squint', mouth: 'yell', arms: 'flying', t });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(268 235) rotate(-26) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'crash!!!', { size: 84, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 9 })}
+              </g>`;
+              out += `<g transform="translate(210 708) rotate(-24) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'bonk!!!', { size: 70, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 7: { // PANEL 7 — Weird Guy bounces back ("boing!!!") yelling "come out!!!"
+            const bounceP = easeOutCubic(invLerp(0.15, 1.35, t));
+            const guyX = lerp(335, 165, bounceP);
+            const guyY = 565 - Math.sin(bounceP * Math.PI) * 85;
+            const sfxS = easeOutBack(invLerp(0.22, 0.68, t));
+            const bubS = easeOutBack(invLerp(1.05, 1.52, t));
+
+            out += cartoonTree({ x: 468, y: 555, scale: 1.12, invisible: true });
+            out += weirdGuy({ x: guyX, y: guyY, scale: 1.12, eyes: 'angry', mouth: 'yell', arms: 'out', t });
+            out += speechBubble({
+              cx: 185, cy: 265, rx: 118, ry: 78,
+              tailX: guyX, tailY: guyY - 95,
+              lines: ['come', 'out!!!'],
+              fontSize: 38, lineHeight: 42, scale: bubS, fill: '#FEF2F2', textColor: '#B91C1C'
+            });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(325 695) rotate(-14) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'boing!!!', { size: 68, fill: '#2563EB', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 8: { // PANEL 8 — Weird Guy lands upside-down ("clonk!!!") right onto an "invisible spring"!
+            const fallP = easeOutBounce(invLerp(0.10, 0.72, t));
+            const guyY = lerp(240, 585, fallP);
+            const compress = t > 0.52 ? 0.55 : 1.0;
+            const clonkS = easeOutBack(invLerp(0.52, 0.95, t));
+            if (t > 0.52 && t < 0.88) shakeY = Math.sin(t * 60) * 8;
+
+            out += cartoonTree({ x: 165, y: 495, scale: 1.15, invisible: true });
+            out += coilSpring({ x: 405, y: 715, scale: 0.95, stretch: compress, invisible: true });
+            out += weirdGuy({ x: 405, y: guyY, scale: 1.08, rot: 180, eyes: 'angry', mouth: 'open', arms: 'out', t });
+
+            if (clonkS > 0.01) {
+              out += `<g transform="translate(388 712) scale(${clonkS.toFixed(3)})">
+                ${svgText(0, 0, 'clonk!!!', { size: 68, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            out += handArrow(405, 760, 405, 725, 405, 742, '#475569', 3);
+            out += svgMultiText(405, 788, ['invisible', 'spring'], { size: 26, lineHeight: 28, fill: '#475569' });
+            break;
+          }
+
+          case 9: { // PANEL 9 — Invisible spring launches upside-down Weird Guy UP ("boing!!!!!")!
+            const launchP = easeOutCubic(invLerp(0.28, 1.55, t));
+            const stretch = lerp(0.55, 1.35, easeOutBack(invLerp(0.25, 0.85, t)));
+            const guyY = lerp(575, 425, launchP);
+            const sfxS = easeOutBack(invLerp(0.32, 0.78, t));
+
+            out += cartoonTree({ x: 165, y: 550, scale: 1.05, invisible: true });
+            out += coilSpring({ x: 425, y: 775, scale: 0.95, stretch, invisible: true });
+            out += weirdGuy({ x: 425, y: guyY, scale: 1.1, rot: 180, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(325 655) rotate(-14) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'boing!!!!!', { size: 62, fill: '#2563EB', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 10: { // PANEL 10 — Weird Guy hits invisible ceiling "Wall" ("clonk!!!" + "ow!!!")
+            const hitP = easeOutCubic(invLerp(0.08, 0.48, t));
+            const guyY = lerp(420, 215, hitP);
+            const clonkS = easeOutBack(invLerp(0.42, 0.86, t));
+            const owS = easeOutBack(invLerp(1.08, 1.55, t));
+            if (t > 0.42 && t < 0.82) shakeY = Math.sin(t * 60) * 9;
+
+            out += ceilingWall({ y: 112, invisible: true });
+            out += svgText(335, 58, 'Wall', { size: 32, fill: '#475569' });
+            out += handArrow(335, 68, 335, 104, 335, 86, '#475569', 3);
+
+            out += cartoonTree({ x: 122, y: 525, scale: 0.88, invisible: true });
+            out += coilSpring({ x: 412, y: 785, scale: 0.88, stretch: 1.0, invisible: true });
+            out += weirdGuy({ x: 382, y: guyY, scale: 1.08, rot: 180, eyes: 'angry', mouth: 'yell', arms: 'out', t });
+
+            if (clonkS > 0.01) {
+              out += `<g transform="translate(215 198) rotate(-22) scale(${clonkS.toFixed(3)})">
+                ${svgText(0, 0, 'clonk!!!', { size: 64, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 382, cy: 425, rx: 96, ry: 64,
+              tailX: 382, tailY: 315,
+              lines: ['ow!!!'],
+              fontSize: 42, scale: owS, fill: '#FEF9C3', textColor: '#B91C1C'
+            });
+            break;
+          }
+
+          case 11: { // PANEL 11 — "the NOT invisible world / this is a magic spell!!!" + "poof!!!"
+            const capOp = invLerp(0.08, 0.65, t);
+            const poofS = easeOutBack(invLerp(1.38, 1.95, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgText(175, 118, 'the', { size: 54, fill: '#7C3AED' })}
+              ${svgText(345, 118, 'not', { size: 60, fill: '#DC2626' })}
+              <line x1="278" y1="130" x2="412" y2="130" stroke="#DC2626" stroke-width="5" stroke-linecap="round"/>
+              ${svgMultiText(300, 232, ['invisible world', 'this is a', 'magic spell!!!'], { size: 50, lineHeight: 60, fill: '#7C3AED' })}
+            </g>`;
+            out += poofCloud({ x: 300, y: 585, scale: 1.55 * poofS, label: 'poof!!!', fill: '#F3E8FF', textColor: '#7C3AED', fontSize: 54 });
+            break;
+          }
+
+          case 12: { // PANEL 12 — SUDDENLY EVERYTHING IS SOLID & VISIBLE! Weird Guy: "oh!!!"
+            const revealS = easeOutBack(invLerp(0.12, 0.65, t));
+            const bubS = easeOutBack(invLerp(0.90, 1.38, t));
+
+            out += ceilingWall({ y: 120, invisible: false });
+            out += cartoonTree({ x: 165, y: 500, scale: 1.18 * revealS, invisible: false });
+            out += coilSpring({ x: 455, y: 775, scale: 1.05 * revealS, stretch: 1.0, invisible: false });
+            out += weirdGuy({ x: 325, y: 565, scale: 1.1, eyes: 'angry', mouth: 'open', arms: 'out', t });
+            out += speechBubble({
+              cx: 418, cy: 298, rx: 112, ry: 78,
+              tailX: 332, tailY: 448,
+              lines: ['oh!!!'],
+              fontSize: 48, scale: bubS, fill: '#FEF9C3', textColor: '#1D4ED8'
+            });
+            break;
+          }
+
+          case 13: { // PANEL 13 — Solid spring launches Weird Guy ("boing!!!") straight into the solid tree ("Argggh!!!")
+            const launchP = easeOutCubic(invLerp(0.28, 1.35, t));
+            const guyX = lerp(435, 222, launchP);
+            const guyY = lerp(585, 455, launchP);
+            const stretch = lerp(0.6, 1.75, easeOutBack(invLerp(0.25, 0.90, t)));
+            const boingS = easeOutBack(invLerp(0.30, 0.76, t));
+            const argS = easeOutBack(invLerp(0.90, 1.38, t));
+            if (t > 0.95 && t < 1.35) shakeX = Math.sin(t * 58) * 7;
+
+            out += ceilingWall({ y: 120, invisible: false });
+            out += cartoonTree({ x: 125, y: 455, scale: 0.92, invisible: false });
+            out += coilSpring({ x: 455, y: 785, scale: 1.05, rot: -26, stretch, invisible: false });
+            out += weirdGuy({ x: guyX, y: guyY, scale: 1.08, rot: -24, eyes: 'angry', mouth: 'yell', arms: 'flying', t });
+            out += speechBubble({
+              cx: 375, cy: 255, rx: 145, ry: 74,
+              tailX: guyX + 35, tailY: guyY - 58,
+              lines: ['Argggh!!!'],
+              fontSize: 44, rot: -8, scale: argS, fill: '#FEF2F2', textColor: '#B91C1C', spiky: true
+            });
+            if (boingS > 0.01) {
+              out += `<g transform="translate(462 495) rotate(-14) scale(${boingS.toFixed(3)})">
+                ${svgText(0, 0, 'boing!!!', { size: 64, fill: '#2563EB', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 14: { // PANEL 14 — Ceiling reveals "infinite water" hatch + switch! Weird Guy: "oh no!!!"
+            const hatchS = easeOutBack(invLerp(0.12, 0.60, t));
+            const bubS = easeOutBack(invLerp(1.12, 1.62, t));
+
+            if (hatchS > 0.01) {
+              out += ceilingWall({ y: 118, invisible: false, hatch: true, hatchOn: false });
+            }
+            out += cartoonTree({ x: 145, y: 485, scale: 1.05, invisible: false });
+            out += coilSpring({ x: 445, y: 785, scale: 1.0, stretch: 1.1, invisible: false });
+            out += weirdGuy({ x: 325, y: 485, scale: 1.12, eyes: 'angry', mouth: 'yell', arms: 'up', t });
+            out += speechBubble({
+              cx: 412, cy: 275, rx: 108, ry: 72,
+              tailX: 332, tailY: 375,
+              lines: ['oh', 'no!!!'],
+              fontSize: 40, lineHeight: 44, scale: bubS, fill: '#FEF2F2', textColor: '#B91C1C'
+            });
+            break;
+          }
+
+          case 15: { // PANEL 15 — "infinite water" ON -> "shhhh!!!" flood + "The End" + tumbling tree/spring + underwater "Blhdo blil blet blme blout buv blis blocean!!!"
+            const floodY = lerp(840, 175, easeOutCubic(invLerp(0.10, 1.15, t)));
+            const wave = Math.sin(t * 5) * 10;
+            const endS = easeOutBack(invLerp(1.05, 1.65, t));
+            const bubS = easeOutBack(invLerp(1.95, 2.50, t));
+
+            // Giant flood water filling the entire panel!
+            out += `<path d="M 8 ${(floodY + wave).toFixed(1)} Q 150 ${(floodY - 22 - wave).toFixed(1)} 300 ${(floodY + wave).toFixed(1)} T 592 ${(floodY - wave).toFixed(1)} L 592 840 L 8 840 Z"
+                          fill="#BAE6FD" stroke="#0284C7" stroke-width="4" opacity="0.88"/>`;
+            // Pouring waterfall from the open Infinite Water hatch!
+            out += `<path d="M 152 118 Q 142 225 130 340 L 304 340 Q 292 225 282 118 Z" fill="#38BDF8" opacity="0.82"/>`;
+            out += ceilingWall({ y: 118, invisible: false, hatch: true, hatchOn: true });
+            out += `<g transform="translate(475 112) rotate(-6)">
+              ${svgText(0, 0, 'shhhh!!!', { size: 54, fill: '#0284C7', stroke: '#FFF', strokeWidth: 7 })}
+            </g>`;
+
+            // Swirling current lines underwater
+            out += `<g stroke="#0284C7" stroke-width="3" fill="none" opacity="0.45">
+              <path d="M 40 310 Q 290 275 560 320"/>
+              <path d="M 40 530 Q 300 495 560 545"/>
+              <path d="M 40 715 Q 295 685 560 725"/>
+            </g>`;
+
+            // Tumbling tree & spring swept away underwater!
+            const bob = Math.sin(t * 4) * 8;
+            out += coilSpring({ x: 115, y: 615 + bob, scale: 0.9, rot: -14, stretch: 1.05, invisible: false });
+            out += cartoonTree({ x: 275, y: 565 - bob, scale: 0.88, rot: 36, invisible: false });
+
+            if (endS > 0.01) {
+              out += `<g transform="translate(300 365) scale(${endS.toFixed(3)})">
+                ${svgText(0, 0, 'The End', { size: 102, fill: INK, stroke: '#FFF', strokeWidth: 8 })}
+              </g>`;
+            }
+
+            // Underwater bubbles rising around Weird Guy
+            for (let i = 0; i < 6; i++) {
+              const bx = 435 + (i % 3) * 32 + Math.sin(t * 5 + i) * 6;
+              const by = 640 - ((t * 95 + i * 65) % 320);
+              out += `<circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="${6 + (i % 3) * 3}" fill="#FFF" stroke="#0284C7" stroke-width="2" opacity="0.78"/>`;
+            }
+
+            out += weirdGuy({ x: 472, y: 690 + bob * 0.7, scale: 1.0, rot: 8, eyes: 'angry', mouth: 'yell', arms: 'up', t });
+            out += speechBubble({
+              cx: 242, cy: 725, rx: 158, ry: 78,
+              tailX: 418, tailY: 675,
+              lines: ['Blhdo blil', 'blet blme', 'blout buv', 'blis blocean!!!'],
+              fontSize: 24, lineHeight: 28, scale: bubS, fill: '#FFFFFF', textColor: '#0369A1'
+            });
+            out += svgText(300, 260, 'By: superbear1859', { size: 22, fill: '#0369A1', opacity: invLerp(2.2, 2.8, t) });
+            break;
+          }
+        }
+
+        return wrapPanel(out, {
+          panelNum: s.panelNum,
+          shakeX,
+          shakeY,
+          bg,
+          paper: PAPER_STYLE,
+          idPrefix: 'v' + VOLUME_ID
+        });
+      }
+
+      K.mountVolume({
+        id: VOLUME_ID,
+        number: 16,
+        title: 'Invisibility!!!',
+        edition: 'Blank Edition',
+        author: 'superbear1859',
+        scenes: SCENES,
+        audioCues: AUDIO_CUES,
+        customSfx,
+        renderScene
+      });
+    })();
+  </script>
+  <script src="../../assets/print.js?v=3"></script>
+</body>
+</html>

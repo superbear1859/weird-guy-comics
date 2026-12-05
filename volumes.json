@@ -199,6 +199,19 @@
       "badgeColor": "#34D399",
       "coverAccent": "#047857",
       "coverTag": "Vol. 15"
+    },
+    {
+      "id": "16",
+      "number": 16,
+      "title": "Invisibility!!!",
+      "edition": "Blank Edition",
+      "description": "Crashing in straight from the end of Book 15, the Weird Guy gets hit by an invisibility spell \u2014 bonking into dashed-line invisible trees, springs, and walls until an Infinite Water hatch floods the world!",
+      "panels": 16,
+      "duration": "1:00",
+      "path": "volumes/16/",
+      "badgeColor": "#60A5FA",
+      "coverAccent": "#1D4ED8",
+      "coverTag": "Vol. 16"
     }
   ]
 }
