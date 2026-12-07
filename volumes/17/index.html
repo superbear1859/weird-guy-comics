@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Weird Guy #17: This Book Will Have No Title!!! — Animated Comic by superbear1859</title>
+  <link rel="stylesheet" href="../../assets/reader.css?v=2" />
+</head>
+<body>
+  <div class="wrap">
+    <nav id="seriesNav" class="series-nav" aria-label="Series navigation"></nav>
+
+    <div class="topbar">
+      <div>
+        <div class="title-row">
+          <span class="badge-num" style="background: #C084FC; color: #FFFFFF;">#17</span>
+          <h1>The Weird Guy: This Book Will Have No Title!!!</h1>
+        </div>
+        <div class="subtitle">Blank Edition!!! &bull; By superbear1859 &bull; Animated Comic with Cartoon SFX</div>
+      </div>
+      <div class="meta-row">
+        <span id="sceneBadge" class="pill-badge">Cover &bull; 1 / 16</span>
+        <span id="timeReadout" class="time-txt">0:00 / 1:00</span>
+      </div>
+    </div>
+
+    <div class="card stage-wrap">
+      <div class="comic-stage-shell" id="stageContainer" title="Click to Play / Pause">
+        <div id="stage" style="width:100%;height:100%;"></div>
+        <div id="playOverlay">
+          <button id="overlayPlayBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20"/></svg>
+            Watch Animated Comic #17 (with Sound!)
+          </button>
+          <span class="overlay-hint">Click anywhere or press Space</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <input id="scrubber" type="range" min="0" max="1000" value="0" step="1" aria-label="Animation timeline" />
+        <div class="btn-bar">
+          <div class="btn-group">
+            <button id="btnPlay" class="btn-primary"><span id="playIcon">&#9654;</span><span id="playLabel">Play</span></button>
+            <button id="btnRestart" class="btn-sec" title="Restart from Cover">&#8634; Restart</button>
+            <button id="btnPrev" class="btn-sec" title="Previous Panel (Left Arrow)">&#9664; Prev</button>
+            <button id="btnNext" class="btn-sec" title="Next Panel (Right Arrow)">Next &#9654;</button>
+          </div>
+          <div class="btn-group">
+            <label class="speed-lbl">Speed
+              <select id="speedSelect">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+              </select>
+            </label>
+            <button id="btnMute" class="btn-sec" title="Toggle Sound Effects (M)">&#128266; Sound On</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid-head">
+        <span>Jump to Panel</span>
+        <span>Shortcuts: Space (Play) &bull; &larr;/&rarr; (Panels) &bull; M (Mute)</span>
+      </div>
+      <div id="sceneGrid"></div>
+    </div>
+
+    <div id="bottomVolNav" class="bottom-vol-nav"></div>
+  </div>
+
+  <script src="../../assets/nav.js?v=3" data-volume-id="17"></script>
+  <script src="../../assets/comic-kit.js?v=1"></script>
+  <script>
+    (function () {
+      'use strict';
+
+      const K = window.WeirdGuyKit;
+      const {
+        INK, PAPER, clamp, lerp, invLerp, easeOutCubic, easeInOutCubic, easeOutBack,
+        svgText, svgMultiText, speechBubble, handArrow, wrapPanel, weirdGuy, poofCloud
+      } = K;
+
+      const VOLUME_ID = '17';
+      const PAPER_STYLE = 'blank';
+
+      const SCENES = [
+        { id: 'cover',   panelNum: null, title: 'Cover',                  duration: 3.8 },
+        { id: 'panel1',  panelNum: 1,    title: 'Time Machine!!!',        duration: 3.7 },
+        { id: 'panel2',  panelNum: 2,    title: 'Poof!!!',                duration: 2.8 },
+        { id: 'panel3',  panelNum: 3,    title: 'Past Weird Guy!',        duration: 4.1 },
+        { id: 'panel4',  panelNum: 4,    title: 'iPhone!!! Zoink!',       duration: 4.0 },
+        { id: 'panel5',  panelNum: 5,    title: 'Random Stuff On It!',    duration: 3.8 },
+        { id: 'panel6',  panelNum: 6,    title: 'Into Your Cloak!',       duration: 3.8 },
+        { id: 'panel7',  panelNum: 7,    title: 'Poof! Bye!!!',           duration: 3.4 },
+        { id: 'panel8',  panelNum: 8,    title: 'In the Present!!!',      duration: 3.1 },
+        { id: 'panel9',  panelNum: 9,    title: '1 Undecillion Guys!',    duration: 4.5 },
+        { id: 'panel10', panelNum: 10,   title: 'The Weird Guy!',         duration: 3.2 },
+        { id: 'panel11', panelNum: 11,   title: 'The Wrong Guy!',         duration: 3.8 },
+        { id: 'panel12', panelNum: 12,   title: 'And the Wong Guy!',      duration: 3.8 },
+        { id: 'panel13', panelNum: 13,   title: 'Kick × 2!!!',            duration: 4.4 },
+        { id: 'panel14', panelNum: 14,   title: "That's Better!!!",       duration: 3.6 },
+        { id: 'panel15', panelNum: 15,   title: "The End / I'm Bored!",   duration: 4.2 }
+      ];
+
+      const AUDIO_CUES = [
+        { sceneIdx: 0,  localT: 0.08, type: 'intro_jingle' },
+        { sceneIdx: 0,  localT: 1.30, type: 'weird_talk', count: 3, pitch: 580 },
+        { sceneIdx: 1,  localT: 0.25, type: 'weird_talk', count: 3, pitch: 600 },
+        { sceneIdx: 1,  localT: 1.35, type: 'time_blast' },
+        { sceneIdx: 2,  localT: 0.18, type: 'magic_poof' },
+        { sceneIdx: 3,  localT: 0.25, type: 'weird_talk', count: 6, pitch: 590 },
+        { sceneIdx: 3,  localT: 1.55, type: 'weird_yell', pitch: 520 },
+        { sceneIdx: 4,  localT: 0.20, type: 'weird_yell', pitch: 530 },
+        { sceneIdx: 4,  localT: 0.95, type: 'weird_talk', count: 5, pitch: 610 },
+        { sceneIdx: 4,  localT: 1.75, type: 'pluck_pop' },
+        { sceneIdx: 5,  localT: 0.25, type: 'weird_talk', count: 7, pitch: 600 },
+        { sceneIdx: 5,  localT: 1.65, type: 'ding' },
+        { sceneIdx: 6,  localT: 0.12, type: 'narrator_talk', count: 6, pitch: 210 },
+        { sceneIdx: 6,  localT: 1.15, type: 'weird_talk', count: 2, pitch: 540 },
+        { sceneIdx: 6,  localT: 1.85, type: 'weird_talk', count: 2, pitch: 620 },
+        { sceneIdx: 7,  localT: 0.22, type: 'magic_poof' },
+        { sceneIdx: 7,  localT: 1.10, type: 'weird_talk', count: 2, pitch: 540 },
+        { sceneIdx: 8,  localT: 0.15, type: 'narrator_talk', count: 4, pitch: 210 },
+        { sceneIdx: 8,  localT: 0.95, type: 'pop_human' },
+        { sceneIdx: 9,  localT: 0.12, type: 'narrator_talk', count: 10, pitch: 215 },
+        { sceneIdx: 9,  localT: 2.35, type: 'weird_talk', count: 2, pitch: 580 },
+        { sceneIdx: 10, localT: 0.12, type: 'narrator_talk', count: 4, pitch: 210 },
+        { sceneIdx: 10, localT: 0.95, type: 'weird_talk', count: 2, pitch: 600 },
+        { sceneIdx: 11, localT: 0.12, type: 'narrator_talk', count: 4, pitch: 215 },
+        { sceneIdx: 11, localT: 0.90, type: 'magic_poof' },
+        { sceneIdx: 11, localT: 1.55, type: 'weird_talk', count: 2, pitch: 680 },
+        { sceneIdx: 12, localT: 0.12, type: 'narrator_talk', count: 4, pitch: 220 },
+        { sceneIdx: 12, localT: 0.90, type: 'magic_poof' },
+        { sceneIdx: 12, localT: 1.55, type: 'weird_talk', count: 2, pitch: 470 },
+        { sceneIdx: 13, localT: 0.18, type: 'weird_yell', pitch: 660 },
+        { sceneIdx: 13, localT: 1.10, type: 'kick_whack' },
+        { sceneIdx: 13, localT: 1.24, type: 'kick_whack' },
+        { sceneIdx: 13, localT: 1.38, type: 'zoing' },
+        { sceneIdx: 13, localT: 1.95, type: 'rage_arggh' },
+        { sceneIdx: 14, localT: 0.25, type: 'relax_sigh' },
+        { sceneIdx: 14, localT: 1.05, type: 'weird_talk', count: 4, pitch: 590 },
+        { sceneIdx: 15, localT: 0.15, type: 'outro_jingle' },
+        { sceneIdx: 15, localT: 1.55, type: 'weird_talk', count: 3, pitch: 510 }
+      ];
+
+      // =====================================================================
+      // VOLUME-SPECIFIC PROPS & CAST: Time Machine, Cloak, iPhone, Wrong & Wong Guys
+      // =====================================================================
+      function timeMachine({ x = 445, y = 475, scale = 1, t = 0 }) {
+        const pulse = 0.72 + Math.sin(t * 12) * 0.28;
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(5) scale(${scale.toFixed(3)})">
+          <!-- Tall metallic booth -->
+          <rect x="-112" y="-235" width="224" height="460" rx="12" fill="#E2E8F0" stroke="${INK}" stroke-width="4"/>
+          <!-- Top banner -->
+          <rect x="-106" y="-228" width="212" height="54" rx="6" fill="#F3E8FF" stroke="${INK}" stroke-width="3.2"/>
+          ${svgText(0, -193, 'Time machine!!!', { size: 25, fill: '#7E22CE' })}
+          <!-- Glowing gridded portal window -->
+          <rect x="-98" y="-164" width="196" height="170" rx="8" fill="#0F172A" stroke="${INK}" stroke-width="3.2"/>
+          <circle cx="0" cy="-78" r="56" fill="#C084FC" opacity="${(0.45 * pulse).toFixed(2)}"/>
+          <circle cx="0" cy="-78" r="46" fill="#38BDF8" stroke="${INK}" stroke-width="3" opacity="0.9"/>
+          <!-- Grid lines across portal -->
+          <g stroke="#1E1B24" stroke-width="2" opacity="0.7">
+            <line x1="-44" y1="-98" x2="44" y2="-98"/><line x1="-46" y1="-78" x2="46" y2="-78"/><line x1="-44" y1="-58" x2="44" y2="-58"/>
+            <line x1="-22" y1="-122" x2="-22" y2="-34"/><line x1="0" y1="-124" x2="0" y2="-32"/><line x1="22" y1="-122" x2="22" y2="-34"/>
+          </g>
+          <!-- Glowing energy rays -->
+          <g stroke="#FDE047" stroke-width="3" stroke-linecap="round" opacity="${pulse.toFixed(2)}">
+            <line x1="0" y1="-142" x2="0" y2="-155"/><line x1="62" y1="-78" x2="78" y2="-78"/>
+            <line x1="-62" y1="-78" x2="-78" y2="-78"/><line x1="48" y1="-120" x2="62" y2="-134"/>
+            <line x1="-48" y1="-120" x2="-62" y2="-134"/><line x1="46" y1="-34" x2="58" y2="-22"/>
+          </g>
+          <!-- Lower left Door -->
+          <rect x="-98" y="18" width="96" height="196" rx="6" fill="#CBD5E1" stroke="${INK}" stroke-width="3.2"/>
+          ${svgText(-50, 62, 'Door', { size: 24, fill: '#334155' })}
+          <circle cx="-22" cy="116" r="7" fill="#FACC15" stroke="${INK}" stroke-width="2.6"/>
+          <!-- Lower right Time Buttons console -->
+          <rect x="6" y="18" width="92" height="196" rx="6" fill="#F8FAFC" stroke="${INK}" stroke-width="3.2"/>
+          <path d="M 16 112 A 16 16 0 0 1 48 112 Z" fill="#EF4444" stroke="${INK}" stroke-width="2.8"/>
+          <path d="M 56 112 A 16 16 0 0 1 88 112 Z" fill="#22C55E" stroke="${INK}" stroke-width="2.8"/>
+          <line x1="6" y1="112" x2="98" y2="112" stroke="${INK}" stroke-width="3"/>
+          ${svgMultiText(52, 152, ['Time', 'buttons'], { size: 20, lineHeight: 22, fill: '#475569' })}
+        </g>`;
+      }
+
+      function iPhoneProp({ x = 0, y = 0, scale = 1, rot = 0 }) {
+        return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})">
+          <rect x="-18" y="-32" width="36" height="64" rx="7" fill="#1E293B" stroke="${INK}" stroke-width="3"/>
+          <rect x="-13" y="-24" width="26" height="46" rx="3" fill="#E0F2FE"/>
+          <!-- Tiny colorful app icons -->
+          <rect x="-9" y="-19" width="7" height="7" rx="1.5" fill="#22C55E"/>
+          <rect x="2" y="-19" width="7" height="7" rx="1.5" fill="#EF4444"/>
+          <rect x="-9" y="-8" width="7" height="7" rx="1.5" fill="#3B82F6"/>
+          <rect x="2" y="-8" width="7" height="7" rx="1.5" fill="#F59E0B"/>
+          <rect x="-9" y="3" width="7" height="7" rx="1.5" fill="#A855F7"/>
+          <rect x="2" y="3" width="7" height="7" rx="1.5" fill="#EC4899"/>
+          <line x1="-5" y1="18" x2="5" y2="18" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+        </g>`;
+      }
+
+      // Past Weird Guy wearing his dark ancient cloak!
+      function pastWeirdGuy(opts = {}) {
+        const cloakSvg = `<path d="M -8 -6 L -48 56 L -18 52 L -6 4 L 6 4 L 18 56 L 44 50 L 8 -6 Z" fill="#1E293B" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>`;
+        return weirdGuy({ ...opts, extraHeadSvg: cloakSvg });
+      }
+
+      // The Wrong Guy (wearing bright cartoon underpants!)
+      function wrongGuy(opts = {}) {
+        const underpantsSvg = `<g transform="translate(0 38)">
+          <path d="M -26 -4 L 26 -4 L 20 22 L 6 12 L -6 12 L -20 22 Z" fill="#FFFFFF" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+          <rect x="-26" y="-8" width="52" height="8" rx="3" fill="#38BDF8" stroke="${INK}" stroke-width="2.6"/>
+        </g>`;
+        return weirdGuy({ ...opts, extraHeadSvg: underpantsSvg });
+      }
+
+      // The Wong Guy (flat horizontal chill eyes `- -`!)
+      function wongGuy(opts = {}) {
+        return weirdGuy({ ...opts, eyes: 'chill' });
+      }
+
+      // =====================================================================
+      // DETERMINISTIC SCENE RENDERER (Cover + Panels 1–15)
+      // =====================================================================
+      function renderScene(sceneIdx, localT) {
+        const s = SCENES[sceneIdx];
+        const t = clamp(localT, 0, s.duration);
+        let out = '', shakeX = 0, shakeY = 0, bg = PAPER;
+
+        switch (sceneIdx) {
+          case 0: { // COVER — "#17 Blank edition!!! The weird guy: This book will have no title!!!" + "Huh!!!???"
+            const bS = easeOutBack(invLerp(0.05, 0.45, t));
+            const tOp = invLerp(0.16, 0.52, t);
+            const gY = lerp(695, 575, easeOutBack(invLerp(0.38, 0.95, t))) + Math.sin(t * 5) * 3;
+            const bubS = easeOutBack(invLerp(1.25, 1.75, t));
+            const aOp = invLerp(2.05, 2.55, t);
+
+            out += `<circle cx="245" cy="565" r="142" fill="#F3E8FF" opacity="0.72"/>`;
+            out += `<g transform="translate(76 68) scale(${bS.toFixed(3)})"><circle cx="0" cy="0" r="36" fill="#C084FC" stroke="${INK}" stroke-width="3.6"/>${svgText(0, 11, '#17', { size: 30, fill: '#FFFFFF' })}</g>`;
+            out += `<g transform="translate(338 68) scale(${bS.toFixed(3)})"><ellipse cx="0" cy="0" rx="176" ry="33" fill="#FAF5FF" stroke="${INK}" stroke-width="3.4"/>${svgText(0, 10, 'Blank edition!!!', { size: 28 })}</g>`;
+            out += `<g opacity="${tOp.toFixed(3)}">
+              ${svgText(300, 174, 'The weird guy:', { size: 52 })}
+              ${svgMultiText(300, 258, ['This book will have', 'no title!!!'], { size: 46, lineHeight: 54, fill: '#7E22CE' })}
+            </g>`;
+            out += weirdGuy({ x: 225, y: gY, scale: 1.2, eyes: 'angry', mouth: 'open', t });
+            out += speechBubble({
+              cx: 438, cy: 435, rx: 118, ry: 68,
+              tailX: 295, tailY: 505,
+              lines: ['Huh!!!???'],
+              fontSize: 38, scale: bubS, fill: '#FEF9C3', textColor: '#7E22CE'
+            });
+            out += `<g opacity="${aOp.toFixed(3)}">${svgText(300, 785, 'By: superbear1859', { size: 28, rot: -1.5 })}</g>`;
+            break;
+          }
+
+          case 1: { // PANEL 1 — Weird Guy ("Okay!!!") beside the Time Machine!!!
+            const bubS = easeOutBack(invLerp(0.20, 0.65, t));
+            const machS = easeOutBack(invLerp(0.10, 0.60, t));
+            if (t > 1.35) {
+              shakeX = Math.sin(t * 50) * 3.5;
+            }
+            out += weirdGuy({ x: 185, y: 555, scale: 1.15, eyes: 'angry', mouth: 'open', t });
+            out += speechBubble({
+              cx: 195, cy: 315, rx: 112, ry: 72,
+              tailX: 188, tailY: 432,
+              lines: ['Okay!!!'],
+              fontSize: 42, scale: bubS, fill: '#FFFFFF'
+            });
+            out += timeMachine({ x: 438, y: 495, scale: 0.96 * machS, t });
+            break;
+          }
+
+          case 2: { // PANEL 2 — Giant Time-Travel "poof!!!" cloud!
+            const poofS = easeOutBack(invLerp(0.10, 0.72, t));
+            const pulse = 1 + Math.sin(t * 14) * 0.04;
+            out += poofCloud({ x: 300, y: 485, scale: 1.85 * poofS * pulse, label: 'poof!!!', fill: '#F3E8FF', textColor: '#7E22CE', fontSize: 58 });
+            break;
+          }
+
+          case 3: { // PANEL 3 — "past weird guy" (wearing cloak) meets Present Weird Guy ("I am you in the future!!!" / "Whaza???!!!")
+            const b1 = easeOutBack(invLerp(0.20, 0.68, t));
+            const b2 = easeOutBack(invLerp(1.48, 1.98, t));
+
+            out += pastWeirdGuy({ x: 185, y: 555, scale: 1.12, eyes: 'angry', mouth: 'yell', arms: 'up', t });
+            out += weirdGuy({ x: 425, y: 515, scale: 1.08, eyes: 'angry', mouth: 'open', t });
+
+            // Label arrow pointing down to Past Weird Guy + label arrow pointing to cloak
+            out += svgMultiText(185, 310, ['past', 'weird guy'], { size: 28, lineHeight: 30, fill: '#475569' });
+            out += handArrow(185, 355, 185, 405, 185, 380, '#475569', 3);
+            out += handArrow(315, 608, 245, 598, 280, 605, '#475569', 3);
+            out += svgText(365, 616, 'cloak', { size: 28, fill: '#334155' });
+
+            out += speechBubble({
+              cx: 412, cy: 205, rx: 148, ry: 105,
+              tailX: 422, tailY: 385,
+              lines: ['I am', 'you', 'in the', 'future!!!'],
+              fontSize: 32, lineHeight: 36, scale: b1, fill: '#F3E8FF', textColor: '#7E22CE'
+            });
+            out += speechBubble({
+              cx: 225, cy: 742, rx: 145, ry: 54,
+              tailX: 192, tailY: 642,
+              lines: ['Whaza???!!!'],
+              fontSize: 34, scale: b2, fill: '#FEF9C3', textColor: '#B91C1C'
+            });
+            break;
+          }
+
+          case 4: { // PANEL 4 — "Whattt!!!" + "Look at this thing!!!" + pulls out "iPhone!!!" ("zoink!!!")
+            const b1 = easeOutBack(invLerp(0.15, 0.62, t));
+            const b2 = easeOutBack(invLerp(0.90, 1.38, t));
+            const phoneS = easeOutBack(invLerp(1.65, 2.15, t));
+
+            out += pastWeirdGuy({ x: 175, y: 525, scale: 1.15, eyes: 'angry', mouth: 'yell', arms: 'up', t });
+            out += weirdGuy({ x: 405, y: 495, scale: 1.1, eyes: 'angry', mouth: 'open', t });
+
+            out += speechBubble({
+              cx: 175, cy: 215, rx: 132, ry: 78,
+              tailX: 175, tailY: 392,
+              lines: ['Whattt!!!'],
+              fontSize: 42, scale: b1, fill: '#FEF2F2', textColor: '#B91C1C'
+            });
+            out += speechBubble({
+              cx: 418, cy: 225, rx: 132, ry: 88,
+              tailX: 408, tailY: 375,
+              lines: ['Look at', 'this', 'thing!!!'],
+              fontSize: 34, lineHeight: 38, scale: b2, fill: '#FFFFFF'
+            });
+
+            if (phoneS > 0.01) {
+              out += iPhoneProp({ x: 465, y: 505, scale: 1.05 * phoneS, rot: -8 });
+              out += handArrow(505, 545, 488, 520, 498, 534, '#0369A1', 3);
+              out += svgText(518, 575, 'iPhone!!!', { size: 22, fill: '#0369A1' });
+              out += `<g transform="translate(455 668) rotate(-8) scale(${phoneS.toFixed(3)})">
+                ${svgText(0, 0, 'zoink!!!', { size: 54, fill: '#7E22CE', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 5: { // PANEL 5 — Hands glowing iPhone over: "You can do random stuff on it!!! Here!!!"
+            const bubS = easeOutBack(invLerp(0.18, 0.68, t));
+            const handP = easeInOutCubic(invLerp(0.85, 2.0, t));
+            const phoneX = lerp(355, 275, handP);
+
+            out += pastWeirdGuy({ x: 178, y: 535, scale: 1.12, eyes: 'angry', mouth: 'open', t });
+            out += weirdGuy({ x: 425, y: 525, scale: 1.12, eyes: 'angry', mouth: 'open', reachLeft: true, t });
+            out += iPhoneProp({ x: phoneX, y: 535, scale: 1.18, rot: -5 });
+
+            out += speechBubble({
+              cx: 355, cy: 215, rx: 192, ry: 112,
+              tailX: 418, tailY: 398,
+              lines: ['You can do', 'random stuff', 'on it!!! Here!!!'],
+              fontSize: 32, lineHeight: 38, scale: bubS, fill: '#E0F2FE', textColor: '#0369A1'
+            });
+            break;
+          }
+
+          case 6: { // PANEL 6 — "You put it into your cloak!!!" + "Yeah!!!" + "Bye!!!"
+            const capOp = invLerp(0.08, 0.52, t);
+            const b1 = easeOutBack(invLerp(1.08, 1.55, t));
+            const b2 = easeOutBack(invLerp(1.78, 2.25, t));
+
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgMultiText(300, 108, ['You put it into', 'your cloak!!!'], { size: 46, lineHeight: 54, fill: '#2563EB' })}
+            </g>`;
+            out += pastWeirdGuy({ x: 195, y: 475, scale: 1.18, eyes: 'angry', mouth: 'open', arms: 'up', t });
+            out += weirdGuy({ x: 412, y: 485, scale: 1.12, eyes: 'angry', mouth: 'open', arms: 'up', t });
+            out += speechBubble({
+              cx: 195, cy: 695, rx: 108, ry: 62,
+              tailX: 195, tailY: 595,
+              lines: ['Yeah!!!'],
+              fontSize: 38, scale: b1, fill: '#F0FDF4', textColor: '#15803D'
+            });
+            out += speechBubble({
+              cx: 412, cy: 695, rx: 102, ry: 62,
+              tailX: 412, tailY: 595,
+              lines: ['Bye!!!'],
+              fontSize: 38, scale: b2, fill: '#FEF9C3', textColor: '#7E22CE'
+            });
+            break;
+          }
+
+          case 7: { // PANEL 7 — Present Weird Guy vanishes in "poof!!!" cloud; Past Weird Guy waves "Bye!!!"
+            const poofS = easeOutBack(invLerp(0.18, 0.72, t));
+            const bubS = easeOutBack(invLerp(1.05, 1.52, t));
+
+            out += poofCloud({ x: 215, y: 495, scale: 1.45 * poofS, label: 'poof!!!', fill: '#F3E8FF', textColor: '#7E22CE', fontSize: 50 });
+            out += pastWeirdGuy({ x: 445, y: 435, scale: 1.02, eyes: 'angry', mouth: 'open', arms: 'up', t });
+            out += speechBubble({
+              cx: 438, cy: 205, rx: 108, ry: 68,
+              tailX: 445, tailY: 318,
+              lines: ['Bye!!!'],
+              fontSize: 40, scale: bubS, fill: '#FFFFFF'
+            });
+            break;
+          }
+
+          case 8: { // PANEL 8 — "In the present!!!" — Weird Guy pops back in the present!
+            const capOp = invLerp(0.08, 0.50, t);
+            const gS = easeOutBack(invLerp(0.85, 1.38, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgMultiText(300, 138, ['In the', 'present!!!'], { size: 62, lineHeight: 72, fill: '#2563EB' })}
+            </g>`;
+            out += `<circle cx="300" cy="545" r="145" fill="#F3E8FF" opacity="0.65"/>`;
+            out += weirdGuy({ x: 300, y: 555, scale: 1.2 * gS, eyes: 'angry', mouth: 'open', t });
+            break;
+          }
+
+          case 9: { // PANEL 9 — "In the book of guys there are over 1 undecillion guys, but I will be showing the ones in book 18!!!" + "Huh???"
+            const capOp = invLerp(0.08, 0.65, t);
+            const bubS = easeOutBack(invLerp(2.25, 2.75, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgMultiText(300, 215, [
+                'In the book of guys',
+                'there are over',
+                '1 undecillion guys,',
+                'but I will be showing',
+                'the ones in book 18!!!'
+              ], { size: 38, lineHeight: 48, fill: '#2563EB' })}
+            </g>`;
+            out += weirdGuy({ x: 255, y: 615, scale: 1.15, eyes: 'angry', mouth: 'open', t });
+            out += speechBubble({
+              cx: 455, cy: 525, rx: 105, ry: 62,
+              tailX: 318, tailY: 565,
+              lines: ['Huh???'],
+              fontSize: 38, scale: bubS, fill: '#FEF9C3', textColor: '#7E22CE'
+            });
+            break;
+          }
+
+          case 10: { // PANEL 10 — "The weird guy!!!" + "Hi!!!"
+            const capOp = invLerp(0.08, 0.48, t);
+            const bubS = easeOutBack(invLerp(0.88, 1.35, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgText(300, 118, 'The weird guy!!!', { size: 54, fill: '#2563EB' })}
+            </g>`;
+            out += `<circle cx="295" cy="555" r="135" fill="#FEF3C7" opacity="0.65"/>`;
+            out += weirdGuy({ x: 295, y: 575, scale: 1.18, eyes: 'angry', mouth: 'open', arms: 'up', t });
+            out += speechBubble({
+              cx: 325, cy: 325, rx: 105, ry: 68,
+              tailX: 298, tailY: 448,
+              lines: ['Hi!!!'],
+              fontSize: 48, scale: bubS, fill: '#FFFFFF'
+            });
+            break;
+          }
+
+          case 11: { // PANEL 11 — "The wrong guy!!!" + "poof!!!" + guy wearing underpants ("← underpants") waves "Hi!!!"
+            const capOp = invLerp(0.08, 0.48, t);
+            const wrongS = easeOutBack(invLerp(0.85, 1.35, t));
+            const bubS = easeOutBack(invLerp(1.48, 1.95, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgText(300, 118, 'The wrong guy!!!', { size: 54, fill: '#DC2626' })}
+            </g>`;
+            out += weirdGuy({ x: 185, y: 535, scale: 1.08, eyes: 'angry', mouth: 'open', t });
+            if (wrongS > 0.01) {
+              out += wrongGuy({ x: 375, y: 545, scale: 1.05 * wrongS, arms: 'up', t });
+              out += handArrow(445, 598, 408, 595, 426, 598, '#0284C7', 3);
+              out += svgText(506, 606, 'underpants', { size: 20, fill: '#0284C7' });
+              out += `<g transform="translate(388 715) rotate(-6) scale(${wrongS.toFixed(3)})">
+                ${svgText(0, 0, 'poof!!!', { size: 56, fill: '#7E22CE', stroke: '#FFF', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 395, cy: 335, rx: 102, ry: 64,
+              tailX: 385, tailY: 435,
+              lines: ['Hi!!!'],
+              fontSize: 46, scale: bubS, fill: '#E0F2FE', textColor: '#0369A1'
+            });
+            break;
+          }
+
+          case 12: { // PANEL 12 — "And the wong guy!!!" + "poof!!!" + flat-eyed Wong Guy waves "Hi!!!"
+            const capOp = invLerp(0.08, 0.48, t);
+            const wongS = easeOutBack(invLerp(0.85, 1.35, t));
+            const bubS = easeOutBack(invLerp(1.48, 1.95, t));
+            out += `<g opacity="${capOp.toFixed(3)}">
+              ${svgMultiText(300, 118, ['And the wong', 'guy!!!'], { size: 52, lineHeight: 60, fill: '#EA580C' })}
+            </g>`;
+            out += weirdGuy({ x: 135, y: 535, scale: 1.05, eyes: 'angry', mouth: 'open', t });
+            out += wrongGuy({ x: 292, y: 540, scale: 1.02, arms: 'out', t });
+            if (wongS > 0.01) {
+              out += wongGuy({ x: 458, y: 535, scale: 1.04 * wongS, arms: 'up', t });
+              out += `<g transform="translate(458 705) rotate(-6) scale(${wongS.toFixed(3)})">
+                ${svgText(0, 0, 'poof!!!', { size: 56, fill: '#7E22CE', stroke: '#FFF', strokeWidth: 7 })}
+              </g>`;
+            }
+            out += speechBubble({
+              cx: 448, cy: 325, rx: 102, ry: 64,
+              tailX: 455, tailY: 425,
+              lines: ['Hi!!!'],
+              fontSize: 46, scale: bubS, fill: '#FEF3C7', textColor: '#B45309'
+            });
+            break;
+          }
+
+          case 13: { // PANEL 13 — "This book is The Weird Guy!!!" + SUPER DOUBLE KICK ("kick × 2!!!" + "zoom!!!" + "zoom!!!" + "Argggh!!!")
+            const bubS = easeOutBack(invLerp(0.12, 0.58, t));
+            const kickP = easeOutCubic(invLerp(1.05, 3.0, t));
+            const kicked = t >= 1.05;
+            const sfxS = easeOutBack(invLerp(1.08, 1.50, t));
+            const argS = easeOutBack(invLerp(1.85, 2.30, t));
+            if (t > 1.05 && t < 1.55) shakeX = Math.sin(t * 60) * 8;
+
+            // Weird Guy executing a giant double-kick!
+            out += `<g transform="translate(132 515)">
+              ${kicked
+                ? `<path d="M -5 51 Q -14 75 -20 98 M 5 51 Q 105 185 268 70 M 5 51 Q 145 145 215 28" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" fill="none"/>`
+                : `<path d="M -5 51 Q -14 75 -22 98 M 5 51 Q 14 75 22 98" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" fill="none"/>`}
+              <path d="M -2 -8 C -16 -2, -16 44, 0 54 C 15 44, 15 -2, 2 -8 Z" fill="#FFF" stroke="${INK}" stroke-width="3.6"/>
+              <path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>
+              <path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8"/>
+              <path d="M -18 -124 L -1 -90 L 19 -126" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M -14 -76 L -12 -55 M 14 -76 L 12 -55" stroke="${INK}" stroke-width="4.2" stroke-linecap="round"/>
+              <ellipse cx="0" cy="-34" rx="14" ry="20" fill="${INK}"/><ellipse cx="0" cy="-24" rx="8" ry="6" fill="#DC2626" opacity="0.85"/>
+            </g>`;
+
+            out += speechBubble({
+              cx: 215, cy: 175, rx: 162, ry: 98,
+              tailX: 138, tailY: 382,
+              lines: ['This book is', 'The Weird', 'Guy!!!'],
+              fontSize: 34, lineHeight: 40, scale: bubS, fill: '#FEF9C3', textColor: '#7E22CE'
+            });
+
+            // Both Wrong Guy & Wong Guy blasted flying right!
+            const wx1 = lerp(295, 415, kickP), wy1 = lerp(495, 310, kickP);
+            const wx2 = lerp(415, 525, kickP), wy2 = lerp(520, 415, kickP);
+            out += wrongGuy({ x: wx1, y: wy1, scale: 0.92, rot: kicked ? 32 : 0, arms: 'flying', t });
+            out += wongGuy({ x: wx2, y: wy2, scale: 0.92, rot: kicked ? 26 : 0, arms: 'flying', t });
+
+            out += speechBubble({
+              cx: 492, cy: 235, rx: 88, ry: 48,
+              tailX: wx2 - 8, tailY: wy2 - 75,
+              lines: ['Argggh!!!'],
+              fontSize: 24, scale: argS, fill: '#FEF2F2', textColor: '#B91C1C', spiky: true
+            });
+
+            if (sfxS > 0.01) {
+              out += `<g transform="translate(465 112) rotate(-18) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'zoom!!!', { size: 52, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+              out += `<g transform="translate(485 605) rotate(-16) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'zoom!!!', { size: 50, fill: '#EA580C', stroke: '#FEF9C3', strokeWidth: 7 })}
+              </g>`;
+              out += `<g transform="translate(265 735) rotate(-8) scale(${sfxS.toFixed(3)})">
+                ${svgText(0, 0, 'kick × 2!!!', { size: 64, fill: '#DC2626', stroke: '#FEF9C3', strokeWidth: 8 })}
+              </g>`;
+            }
+            break;
+          }
+
+          case 14: { // PANEL 14 — Weird Guy alone: "That's better!!!"
+            const bubS = easeOutBack(invLerp(0.85, 1.38, t));
+            out += `<circle cx="300" cy="545" r="138" fill="#F0FDF4" opacity="0.7"/>`;
+            out += weirdGuy({ x: 300, y: 565, scale: 1.2, eyes: 'angry', mouth: 'open', arms: 'up', t });
+            out += speechBubble({
+              cx: 315, cy: 255, rx: 145, ry: 88,
+              tailX: 300, tailY: 432,
+              lines: ["That's", 'better!!!'],
+              fontSize: 42, lineHeight: 48, scale: bubS, fill: '#F0FDF4', textColor: '#15803D'
+            });
+            break;
+          }
+
+          case 15: { // PANEL 15 — "The End" + Weird Guy sitting alone: "I'm bored!!!"
+            const endS = easeOutBack(invLerp(0.10, 0.68, t));
+            const bubS = easeOutBack(invLerp(1.42, 1.92, t));
+            if (endS > 0.01) {
+              out += `<g transform="translate(300 285) scale(${endS.toFixed(3)})">
+                ${svgText(0, 0, 'The End', { size: 102, fill: INK })}
+              </g>`;
+            }
+            out += weirdGuy({ x: 225, y: 595, scale: 1.15, eyes: 'angry', mouth: 'open', arms: 'down', t });
+            out += speechBubble({
+              cx: 422, cy: 525, rx: 122, ry: 72,
+              tailX: 295, tailY: 560,
+              lines: ["I'm", 'bored!!!'],
+              fontSize: 40, lineHeight: 44, scale: bubS, fill: '#FEF9C3', textColor: '#64748B'
+            });
+            out += svgText(300, 74, 'By: superbear1859', { size: 22, fill: '#64748B', opacity: invLerp(2.2, 2.8, t) });
+            break;
+          }
+        }
+
+        return wrapPanel(out, {
+          panelNum: s.panelNum,
+          shakeX,
+          shakeY,
+          bg,
+          paper: PAPER_STYLE,
+          idPrefix: 'v' + VOLUME_ID
+        });
+      }
+
+      K.mountVolume({
+        id: VOLUME_ID,
+        number: 17,
+        title: 'This Book Will Have No Title!!!',
+        edition: 'Blank Edition!!!',
+        author: 'superbear1859',
+        scenes: SCENES,
+        audioCues: AUDIO_CUES,
+        renderScene
+      });
+    })();
+  </script>
+  <script src="../../assets/print.js?v=3"></script>
+</body>
+</html>

@@ -212,6 +212,19 @@
       "badgeColor": "#60A5FA",
       "coverAccent": "#1D4ED8",
       "coverTag": "Vol. 16"
+    },
+    {
+      "id": "17",
+      "number": 17,
+      "title": "This Book Will Have No Title!!!",
+      "edition": "Blank Edition!!!",
+      "description": "The Weird Guy hops in a Time Machine to hand his cloaked Past self an iPhone, then returns to preview Book 18's cast \u2014 kicking out both The Wrong Guy (in underpants) and The Wong Guy!",
+      "panels": 16,
+      "duration": "1:00",
+      "path": "volumes/17/",
+      "badgeColor": "#C084FC",
+      "coverAccent": "#7E22CE",
+      "coverTag": "Vol. 17"
     }
   ]
 }

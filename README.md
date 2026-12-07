@@ -42,7 +42,8 @@ weird-guy-comics/
     ├── 13/index.html      # Volume #13: Will He Poop???!!!
     ├── 14/index.html      # Volume #14: Uh-oh, The Interrupting Guy Is Here Too!!!
     ├── 15/index.html      # Volume #15: Wrong Page Numbers!!!
-    └── 16/index.html      # Volume #16: Invisibility!!!
+    ├── 16/index.html      # Volume #16: Invisibility!!!
+    └── 17/index.html      # Volume #17: This Book Will Have No Title!!!
 ```
 
 ## Adding a New Volume (Fast-Track)
