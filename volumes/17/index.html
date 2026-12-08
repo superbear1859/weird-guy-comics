@@ -214,9 +214,22 @@
         return weirdGuy({ ...opts, extraHeadSvg: underpantsSvg });
       }
 
-      // The Wong Guy (flat horizontal chill eyes `- -`!)
+      // The Wong Guy (looks like the Weird Guy with underpants on his head!)
       function wongGuy(opts = {}) {
-        return weirdGuy({ ...opts, eyes: 'chill' });
+        const headUnderpantsSvg = `<g transform="translate(0 -84)">
+          <!-- Back rim of the two leg-hole openings -->
+          <ellipse cx="-24" cy="-24" rx="11" ry="6" transform="rotate(-38 -24 -24)" fill="#CBD5E1" stroke="${INK}" stroke-width="2.4"/>
+          <ellipse cx="24" cy="-24" rx="11" ry="6" transform="rotate(38 24 -24)" fill="#CBD5E1" stroke="${INK}" stroke-width="2.4"/>
+          <!-- Upside-down cartoon underpants stretched over his head -->
+          <path d="M -39 -2 L -36 -16 C -26 -20, -16 -30, -11 -42 Q 0 -46 11 -42 C 16 -30, 26 -20, 36 -16 L 39 -2 Q 0 -8 -39 -2 Z"
+                fill="#FFFFFF" stroke="${INK}" stroke-width="3.4" stroke-linejoin="round"/>
+          <!-- Classic brief fly seam lines -->
+          <path d="M -10 -7 Q -5 -22 -6 -38 M 10 -7 Q 5 -22 6 -38" fill="none" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Bright sky-blue elastic waistband across forehead -->
+          <path d="M -40 1 Q 0 -6 40 1 L 39 -8 Q 0 -15 -39 -8 Z"
+                fill="#38BDF8" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+        </g>`;
+        return weirdGuy({ eyes: 'angry', ...opts, extraHeadSvg: headUnderpantsSvg });
       }
 
       // =====================================================================
@@ -470,26 +483,30 @@
             break;
           }
 
-          case 12: { // PANEL 12 — "And the wong guy!!!" + "poof!!!" + flat-eyed Wong Guy waves "Hi!!!"
+          case 12: { // PANEL 12 — "And the wong guy!!!" + "poof!!!" + Wong Guy (underpants on head + arrow) waves "Hi!!!"
             const capOp = invLerp(0.08, 0.48, t);
             const wongS = easeOutBack(invLerp(0.85, 1.35, t));
             const bubS = easeOutBack(invLerp(1.48, 1.95, t));
             out += `<g opacity="${capOp.toFixed(3)}">
               ${svgMultiText(300, 118, ['And the wong', 'guy!!!'], { size: 52, lineHeight: 60, fill: '#EA580C' })}
             </g>`;
-            out += weirdGuy({ x: 135, y: 535, scale: 1.05, eyes: 'angry', mouth: 'open', t });
-            out += wrongGuy({ x: 292, y: 540, scale: 1.02, arms: 'out', t });
+            out += weirdGuy({ x: 130, y: 550, scale: 1.05, eyes: 'angry', mouth: 'open', t });
+            out += wrongGuy({ x: 282, y: 555, scale: 1.02, arms: 'out', t });
             if (wongS > 0.01) {
-              out += wongGuy({ x: 458, y: 535, scale: 1.04 * wongS, arms: 'up', t });
-              out += `<g transform="translate(458 705) rotate(-6) scale(${wongS.toFixed(3)})">
+              out += wongGuy({ x: 455, y: 555, scale: 1.04 * wongS, arms: 'up', t });
+              out += `<g opacity="${clamp(wongS).toFixed(3)}">
+                ${svgText(292, 342, 'underpants', { size: 24, fill: '#0284C7' })}
+                ${handArrow(358, 350, 415, 428, 398, 372, '#0284C7', 3)}
+              </g>`;
+              out += `<g transform="translate(458 720) rotate(-6) scale(${wongS.toFixed(3)})">
                 ${svgText(0, 0, 'poof!!!', { size: 56, fill: '#7E22CE', stroke: '#FFF', strokeWidth: 7 })}
               </g>`;
             }
             out += speechBubble({
-              cx: 448, cy: 325, rx: 102, ry: 64,
-              tailX: 455, tailY: 425,
+              cx: 478, cy: 258, rx: 86, ry: 52,
+              tailX: 492, tailY: 458,
               lines: ['Hi!!!'],
-              fontSize: 46, scale: bubS, fill: '#FEF3C7', textColor: '#B45309'
+              fontSize: 44, scale: bubS, fill: '#FEF3C7', textColor: '#B45309'
             });
             break;
           }
