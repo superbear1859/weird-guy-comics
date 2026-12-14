@@ -12,7 +12,7 @@ Use this skill whenever the user uploads photos of a new hand-drawn *The Weird G
 - **Strict privacy**: Never commit real names, personal emails, local absolute home paths, or raw comic sheet photos / temp QA PNGs into the git repo. Always put crops and QA PNGs in a scratch/temp directory outside the repo.
 - **Git identity**: Verify `git config user.name` (`superbear1859`) and `git config user.email` (`275353669+superbear1859@users.noreply.github.com`) before committing.
 - **Canonical Weird Guy**: Oval head, iconic V-shaped **angry eyebrows** extending above his forehead (*not* hair — never add a second set of eyebrows!), bean torso, vertical eyes, open oval mouth.
-- **Zero external CDNs**: Rely only on local `../../assets/reader.css?v=2`, `../../assets/nav.js?v=3`, `../../assets/comic-kit.js?v=1`, and `../../assets/print.js?v=3`.
+- **Zero external CDNs**: Rely only on local `../../assets/reader.css?v=2`, `../../assets/nav.js?v=3`, `../../assets/comic-kit.js?v=2`, and `../../assets/print.js?v=3`.
 
 ## 5-Step Fast-Track Workflow (~5 Turns Total)
 
@@ -37,7 +37,7 @@ python3 scripts/new_volume.py \
   --duration "0:59" \
   --paper blank
 ```
-This creates `volumes/<NN>/index.html` wired to `assets/comic-kit.js?v=1` and updates `volumes.json` + `README.md` automatically.
+This creates `volumes/<NN>/index.html` wired to `assets/comic-kit.js?v=2` and updates `volumes.json` + `README.md` automatically.
 
 ### Step 3 — Write Only Scene Art & Audio Cues (1 Turn)
 Edit `volumes/<NN>/index.html` to fill in:
@@ -69,7 +69,7 @@ git commit -m "Add Volume #<N>: <Title>"
 git push origin main
 ```
 
-## `window.WeirdGuyKit` Cheat Sheet (`assets/comic-kit.js?v=1`)
+## `window.WeirdGuyKit` Cheat Sheet (`assets/comic-kit.js?v=2`)
 
 - **Constants & Easing**: `NS`, `INK` (`#1E1B24`), `PAPER` (`#FFFEFA`), `FONT`, `clamp`, `lerp`, `invLerp`, `easeOutCubic`, `easeInOutCubic`, `easeOutBack`, `easeOutElastic`, `easeOutBounce`
 - **SVG Primitives**:

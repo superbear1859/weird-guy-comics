@@ -143,7 +143,7 @@ def build_volume_html(vol_id: str, number: int, title: str, edition: str, badge_
   </div>
 
   <script src="../../assets/nav.js?v=3" data-volume-id="{vol_id}"></script>
-  <script src="../../assets/comic-kit.js?v=1"></script>
+  <script src="../../assets/comic-kit.js?v=2"></script>
   <script>
     (function () {{
       'use strict';

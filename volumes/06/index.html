@@ -308,7 +308,7 @@
     } = opts;
     if (opacity <= 0.005) return '';
     const mouthPulse = mouth === 'yell' ? 1 + Math.sin(t * 28) * 0.09 : (mouth === 'chomp' ? 0.65 + Math.abs(Math.sin(t * 22)) * 0.65 : 1);
-    const hw = Math.sin(t * 14) * 2.5;
+    const browDip = mouth === 'yell' ? Math.sin(t * 28) * 1.6 : 0;
 
     let bodySvg = '';
     if (chairMorph > 0.01) {
@@ -349,7 +349,7 @@
     }
 
     const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
-    const hair = `<path d="M ${(-16 + hw * 0.4).toFixed(1)} -122 L -1 -91 L ${(17 + hw * 0.4).toFixed(1)} -124" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const eyebrows = `<path d="M -25 ${(-108 + browDip * 0.4).toFixed(1)} L 0 ${(-70 + browDip).toFixed(1)} L 25 ${(-108 + browDip * 0.4).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
     let eyeSvg = `<path d="M -12 -75 L -11 -56 M 12 -75 L 13 -56" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
     if (eyes === 'angry') eyeSvg = `<path d="M -14 -76 L -12 -55 M 14 -76 L 12 -55" stroke="${INK}" stroke-width="4.2" stroke-linecap="round"/>`;
@@ -361,7 +361,7 @@
       : `<ellipse cx="0" cy="-36" rx="12" ry="17" fill="${INK}"/>`;
 
     return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="${opacity.toFixed(3)}">
-      ${bodySvg}${head}${hair}${eyeSvg}${mouthSvg}
+      ${bodySvg}${head}${eyebrows}${eyeSvg}${mouthSvg}
     </g>`;
   }
 

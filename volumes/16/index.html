@@ -71,7 +71,7 @@
   </div>
 
   <script src="../../assets/nav.js?v=3" data-volume-id="16"></script>
-  <script src="../../assets/comic-kit.js?v=1"></script>
+  <script src="../../assets/comic-kit.js?v=2"></script>
   <script>
     (function () {
       'use strict';
@@ -163,7 +163,6 @@
       // Invisible Weird Guy drawn with crisp dashed lines (Panels 2 & 3!)
       function dashedWeirdGuy(opts = {}) {
         const { x = 180, y = 580, scale = 1, rot = 0, t = 0 } = opts;
-        const hw = Math.sin(t * 14) * 2;
         const dash = 'stroke-dasharray="9 6"';
         const col = '#475569';
         return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(3)})" opacity="0.88">
@@ -172,7 +171,7 @@
           <path d="M -11 14 L -48 22 M 11 14 L 48 18" stroke="${col}" stroke-width="3.4" ${dash} stroke-linecap="round"/>
           <path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z"
                 fill="#EFF6FF" fill-opacity="0.35" stroke="${col}" stroke-width="3.6" ${dash}/>
-          <path d="M ${(-18 + hw * 0.4).toFixed(1)} -124 L -1 -90 L ${(19 + hw * 0.4).toFixed(1)} -126" fill="none" stroke="${col}" stroke-width="3.6" ${dash} stroke-linecap="round"/>
+          <path d="M -25 -108 L 0 -70 L 25 -108" fill="none" stroke="${col}" stroke-width="4.0" ${dash} stroke-linecap="round" stroke-linejoin="round"/>
           <path d="M -12 -75 L -11 -56 M 12 -75 L 13 -56" stroke="${col}" stroke-width="3.4" stroke-linecap="round"/>
           <ellipse cx="0" cy="-36" rx="11" ry="16" fill="none" stroke="${col}" stroke-width="3.2" stroke-dasharray="5 4"/>
         </g>`;

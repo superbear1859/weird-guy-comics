@@ -254,7 +254,7 @@
     if (opacity <= 0.005 || scale <= 0.005) return '';
 
     const mouthPulse = mouth === 'yell' ? 1 + Math.sin(t * 28) * 0.09 : 1;
-    const hw = Math.sin(t * 14) * 2.5;
+    const browDip = mouth === 'yell' ? Math.sin(t * 28) * 1.6 : 0;
     const fS = 0.92 + 0.14 * Math.sin(t * 24);
 
     let backSvg = extraBackSvg || '';
@@ -313,7 +313,7 @@
     }
 
     const head = `<path d="M 0 -92 C 26 -93, 44 -74, 42 -48 C 43 -22, 24 -7, 0 -8 C -25 -7, -43 -23, -42 -49 C -43 -75, -24 -92, 0 -92 Z" fill="#FFF" stroke="${INK}" stroke-width="3.8" stroke-linejoin="round"/>`;
-    const eyebrows = `<path d="M ${(-18 + hw * 0.4).toFixed(1)} -124 L -1 -90 L ${(19 + hw * 0.4).toFixed(1)} -126" fill="none" stroke="${INK}" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const eyebrows = `<path d="M -25 ${(-108 + browDip * 0.4).toFixed(1)} L 0 ${(-70 + browDip).toFixed(1)} L 25 ${(-108 + browDip * 0.4).toFixed(1)}" fill="none" stroke="${INK}" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`;
 
     let eyeSvg = `<path d="M -12 -75 L -11 -56 M 12 -75 L 13 -56" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/>`;
     if (eyes === 'angry') eyeSvg = `<path d="M -14 -76 L -12 -55 M 14 -76 L 12 -55" stroke="${INK}" stroke-width="4.2" stroke-linecap="round"/>`;

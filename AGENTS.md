@@ -34,20 +34,20 @@ weird-guy-comics/
 │   ├── new_volume.py          # Scaffold volumes/<NN>/index.html + update volumes.json & README.md
 │   └── qa_volume.py           # Playwright QA suite + 4×2 visual contact-sheet generator
 └── volumes/
-    ├── _template/index.html   # Starter template using assets/comic-kit.js?v=1
+    ├── _template/index.html   # Starter template using assets/comic-kit.js?v=2
     └── 01/ .. 12/index.html   # Published volumes (manifested in volumes.json)
 ```
 
 ## 3. Fast-Track Workflow: Adding Vol. #13+ from Hand-Drawn Photos
 
-When the user provides photos of a new hand-drawn comic volume, use the repo-level **`.agents/skills/add-weird-guy-volume/SKILL.md`** skill (along with `scripts/` helpers and `assets/comic-kit.js?v=1`) to move straight to implementation in ~5 turns without asking redundant setup questions:
+When the user provides photos of a new hand-drawn comic volume, use the repo-level **`.agents/skills/add-weird-guy-volume/SKILL.md`** skill (along with `scripts/` helpers and `assets/comic-kit.js?v=2`) to move straight to implementation in ~5 turns without asking redundant setup questions:
 
 1. **Crop & transcribe carefully**:
    - Run `python3 scripts/crop_sheets.py <photo1> [photo2 ...] --out <scratch_dir>/crops` (always write crops outside the git repo) and inspect all quadrants in parallel.
    - If the panels are legible, proceed directly to building the volume and list 1–2 tiny handwriting double-checks at the end of your reply rather than blocking upfront.
    - Gently fix clear spelling typos (e.g., `Finaly` → `Finally`, `firey` → `fiery`), while preserving signature comic SFX and capitalization (`zoing!!!`, `Arggh!!!`, `CLONK!!!`, `POOOOP!!!!`, `Bleh!!!`, `Blek!!!`).
 2. **Scaffold & register in one command**:
-   - Run `python3 scripts/new_volume.py --id <NN> --title "..." --edition "..." --description "..." --paper blank|notebook` to generate `volumes/<NN>/index.html` using `assets/reader.css?v=2`, `assets/nav.js?v=3`, `assets/comic-kit.js?v=1`, and `assets/print.js?v=3`, and automatically register it in `volumes.json` and `README.md`.
+   - Run `python3 scripts/new_volume.py --id <NN> --title "..." --edition "..." --description "..." --paper blank|notebook` to generate `volumes/<NN>/index.html` using `assets/reader.css?v=2`, `assets/nav.js?v=3`, `assets/comic-kit.js?v=2`, and `assets/print.js?v=3`, and automatically register it in `volumes.json` and `README.md`.
    - Do **not** include external Tailwind or font CDNs.
 3. **Author only scene-specific art & cues using `window.WeirdGuyKit`**:
    - Match the source paper style via `PAPER_STYLE = 'blank'` (subtle halftone dots) or `'notebook'` (ruled blue lines, red margin, optional binder hole).
